@@ -32,7 +32,11 @@
   .dashboard-focus { flex-shrink: 0; padding: 16px; background: var(--secondary); }
   .dashboard-task-panel { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
   .dashboard-task-panel > div:first-child { gap: 8px; align-items: start; }
-  .dashboard-subtasks { flex-shrink: 0; max-height: 120px; overflow-y: auto; }
+  .dashboard-subtasks { display: flex; flex: 1 1 0; min-height: 0; }
+  .dashboard-subtask-panel { flex: 1; min-width: 0; }
+  .dashboard-subtasks:has([data-expanded="false"]), .dashboard-task-panel[data-expanded="false"] { flex: 0 0 auto; }
+  .dashboard-task-content:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .dashboard-task-panel[data-expanded="false"] { min-height: auto; }
   .dashboard-schedule { min-height: 0; }
   .dashboard-schedule > section { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .dashboard-schedule > section > div:not(.dashboard-timeline-scroll), .dashboard-schedule details { flex-shrink: 0; }

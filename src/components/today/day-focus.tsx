@@ -20,6 +20,11 @@ export function DayFocus({
   model: ReturnType<typeof useDayViewModel>;
 }) {
   const { day, focusSaving, onFocus, props, summary, focusExpanded, setFocusExpanded, activeFocus } = model;
+  const focusValue = activeFocus ? activeFocus._id + (activeFocus.focusSubtask ? "::" + activeFocus.focusSubtask.id : "") : "none";
+  const candidates = [...summary.active.flatMap(parent => parent.subtasks.filter(step => step.completedAt === undefined && (!(step.scheduledDate ?? step.dueDate) || (step.scheduledDate ?? step.dueDate) === day.date)).map(step => ({ id: step.id, title: step.title, parent }))), ...model.focusSteps].filter(step => model.domainFilter === "all" || (model.domainFilter === "uncategorized" ? !step.parent.domain : step.parent.domainId === model.domainFilter));
+  const focusSteps = [...new Map(candidates.map(step => [step.parent._id + "::" + step.id, step])).values()];
+  const focusTitle = activeFocus?.focusSubtask?.title ?? activeFocus?.title;
+  const focusCompleted = activeFocus?.focusSubtask?.completed || activeFocus?.status === "completed";
   return (
     <details
       aria-labelledby="focus-heading"
@@ -45,7 +50,7 @@ export function DayFocus({
         />
         {!focusExpanded && (
           <span className="col-span-2 block truncate text-sm font-medium">
-            {activeFocus?.title ?? "Choose your main focus"}
+            {focusTitle ?? "Choose your main focus"}
           </span>
         )}
       </summary>
@@ -55,11 +60,12 @@ export function DayFocus({
           (activeFocus?.status === "completed" ? "text-muted-foreground" : "")
         }
       >
-        {activeFocus ? activeFocus.title : "What matters most today?"}
+        {focusTitle ?? "What matters most today?"}
       </p>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
         {activeFocus
           ? [
+              activeFocus.focusSubtask ? activeFocus.title : null,
               activeFocus.domain?.name ?? "Uncategorized",
               activeFocus.estimatedMinutes
                 ? formatMinutes(activeFocus.estimatedMinutes)
@@ -70,40 +76,41 @@ export function DayFocus({
                         60000,
                     )
                   : null,
-              activeFocus.status === "completed" ? "Completed" : null,
+              focusCompleted ? "Completed" : null,
             ]
               .filter(Boolean)
               .join(" · ")
-          : "Choose one task to give your attention to."}
+          : "Choose a task or subtask to give your attention to."}
       </p>
       <div className="dashboard-focus-actions mt-3 flex flex-wrap items-center justify-end gap-2">
         <div className="min-w-0 flex-1">
           <TaskSelect
             label={activeFocus ? "Change main focus" : "Choose main focus"}
-            value={activeFocus?._id ?? "none"}
+            value={focusValue}
             onChange={(id) => {
-              if (id !== activeFocus?._id) onFocus(id);
+              if (id !== focusValue) onFocus(id);
             }}
             disabled={
               day.date < day.today ||
               focusSaving ||
-              (!summary.active.length && !activeFocus)
+              (!summary.active.length && !focusSteps.length && !activeFocus)
             }
             options={[
               {
                 value: "none",
-                label: summary.active.length
-                  ? "Choose a task"
-                  : "No open tasks for this day",
+                label: summary.active.length || focusSteps.length
+                  ? "Choose a task or subtask"
+                  : "No open work for this day",
               },
-              ...(activeFocus?.status === "completed"
+              ...(activeFocus && (focusCompleted || activeFocus.focusSubtask)
                 ? [
                     {
-                      value: activeFocus._id,
-                      label: "Completed - choose another focus",
+                      value: focusValue,
+                      label: focusTitle ?? "Saved focus",
                     },
                   ]
                 : []),
+              ...focusSteps.filter(step => step.parent._id + "::" + step.id !== focusValue).map(step => ({ value: step.parent._id + "::" + step.id, label: <span className="block min-w-0"><span className="block truncate">{step.title}</span><span className="block truncate text-xs text-muted-foreground">Subtask · {step.parent.title}</span></span> })),
               ...summary.active.map((task) => ({
                 value: task._id,
                 label: <span className="truncate">{task.title}</span>,

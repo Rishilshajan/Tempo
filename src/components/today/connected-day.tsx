@@ -3,7 +3,7 @@
  * Code map: src/components/code-map.md.
  */
 "use client";
-import { Button } from "@/components/ui/button";
+import { DaySubtasks } from "./day-subtasks";
 import { DayCommandCenter } from "./day-command-center";
 import { DayNavigation } from "./day-navigation";
 import { useDayData } from "./use-day-data";
@@ -49,53 +49,11 @@ export function ConnectedDay(input: Parameters<typeof useDayData>[0]) {
             />
           }
           key={date}
-          subtasks={
-            (steps.length > 0 ||
-              scheduledSteps.status === "CanLoadMore" ||
-              dueSteps.status === "CanLoadMore" ||
-              scheduledSteps.status === "LoadingMore" ||
-              dueSteps.status === "LoadingMore") && (
-              <section
-                aria-labelledby="day-subtasks-heading"
-                className="rounded-xl border border-border bg-card p-4"
-              >
-                <h2 id="day-subtasks-heading" className="font-medium">
-                  Subtasks for this day · all domains
-                </h2>
-                <ul className="mt-2 divide-y divide-border">
-                  {steps.map((step) => (
-                    <li key={step.id}>
-                      <Button
-                        variant="ghost"
-                        className="h-auto w-full flex-col items-start gap-1 whitespace-normal py-2 text-left"
-                        onClick={() => props.onOpenTask(step.parent)}
-                      >
-                        <span className="break-words">{step.title}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {step.parent.title}
-                        </span>
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-                {(scheduledSteps.status === "CanLoadMore" ||
-                  dueSteps.status === "CanLoadMore") && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      if (scheduledSteps.status === "CanLoadMore")
-                        scheduledSteps.loadMore(50);
-                      if (dueSteps.status === "CanLoadMore")
-                        dueSteps.loadMore(50);
-                    }}
-                  >
-                    Load more subtasks
-                  </Button>
-                )}
-              </section>
-            )
-          }
+          focusSteps={steps}
+          subtasks={<DaySubtasks key={date} steps={steps} onOpen={props.onOpenTask} onFocus={chooseFocus} focusSaving={focusSaving || date < today} focus={focus ?? null}
+            hasMore={scheduledSteps.status === "CanLoadMore" || dueSteps.status === "CanLoadMore"}
+            loading={[scheduledSteps, dueSteps].some(feed => feed.status === "LoadingFirstPage" || feed.status === "LoadingMore")}
+            onLoadMore={() => { if (scheduledSteps.status === "CanLoadMore") scheduledSteps.loadMore(50); if (dueSteps.status === "CanLoadMore") dueSteps.loadMore(50); }} />}
           {...props}
           tasks={[
             ...backlog.results,

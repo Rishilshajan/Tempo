@@ -355,7 +355,21 @@ try {
       taskId: anytime._id,
     }),
   );
+  records.get(future._id).subtasks = [{ id: "step-today", title: "A step due today", dueDate: day.date }, { id: "step-done", title: "Done", dueDate: day.date, completedAt: now }, { id: "step-future", title: "Tomorrow", dueDate: "2026-10-31" }];
+  await assert.rejects(() => dashboard.setFocus._handler(bob, { ...focusArgs, taskId: future._id, subtaskId: "step-today" }));
+  await assert.rejects(() => dashboard.setFocus._handler(alice, { ...focusArgs, taskId: future._id, subtaskId: "missing" }));
+  await assert.rejects(() => dashboard.setFocus._handler(alice, { ...focusArgs, taskId: future._id, subtaskId: "step-done" }));
+  await assert.rejects(() => dashboard.setFocus._handler(alice, { ...focusArgs, taskId: future._id, subtaskId: "step-future" }));
+  await dashboard.setFocus._handler(alice, { ...focusArgs, taskId: future._id, subtaskId: "step-today" });
+  let selectedStep = await dashboard.focus._handler(alice, { ...focusArgs, today: day.date });
+  assert.deepEqual(selectedStep.focusSubtask, { id: "step-today", title: "A step due today", completed: false });
+  records.get(future._id).subtasks[0].completedAt = now;
+  assert.equal((await dashboard.focus._handler(alice, { ...focusArgs, today: day.date })).focusSubtask.completed, true, "completed subtask focus remains visible");
+  records.get(future._id).subtasks[0].scheduledDate = "2026-10-31";
+  assert.equal(await dashboard.focus._handler(alice, { ...focusArgs, today: day.date }), null, "rescheduled subtask focus is no longer shown for old day");
   await dashboard.setFocus._handler(alice, { ...focusArgs, taskId: fixed._id });
+  assert.equal((await dashboard.focus._handler(alice, { ...focusArgs, today: day.date })).focusSubtask, undefined, "switching to task focus clears saved subtask");
+
   await dashboard.setFocus._handler(alice, {
     ...focusArgs,
     taskId: overlap._id,

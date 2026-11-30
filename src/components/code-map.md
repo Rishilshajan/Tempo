@@ -305,3 +305,16 @@ Navigation selects tasks; Settings owns management. Desktop and mobile share All
 Latest layout refinement: both domain menus use compact outer padding and section gaps; mobile rows retain 40px minimum height, desktop domain rows use 32px. Mobile menu is centered across the viewport rather than aligned to the Domains tab.
 
 Shared dependencies: src/lib/validation/domain.ts validates inputs; convex/domains.ts owns authenticated list/create/update/remove/reorder operations. Backend behavior is unchanged. Existing scripts/check-domain-validation.mjs and check-domain-settings.mjs verify validation, owner isolation, ordering and task-preserving deletion. All affected frontend source files remain below 500 lines.
+
+## TEMPO-003 - Daily subtasks and focus refinement
+
+| ID / function | File | Caller and trigger |
+| --- | --- | --- |
+| TEMPO-003-F43 DaySubtasks | src/components/today/day-subtasks.tsx | ConnectedDay renders the selected day's scheduled/due subtasks. Header toggles independent expansion; rows open the parent; target button sets/clears daily subtask focus. Pagination remains explicit, with loading and empty states. |
+| TEMPO-003-F21 DayTaskPanel | src/components/today/day-task-panel.tsx | Header toggles tasksExpanded from useDayViewModel, hiding filters/list while retaining heading and count. Starts expanded for each selected day. |
+| TEMPO-003-F18 useDayViewModel | src/components/today/use-day-view-model.tsx | Owns task collapse state and preserves saved focusSubtask metadata when refreshing the parent from current task feeds. |
+| TEMPO-003-F20 DayFocus | src/components/today/day-focus.tsx | Merges open day-task steps with loaded daily subtask feeds, deduplicates and respects domain scope. Picker offers tasks and subtasks with parent context; saved subtask title appears as Main Focus. |
+| chooseFocus | src/components/today/use-day-data.tsx | Picker/target actions encode parent::subtask, then send taskId plus optional subtaskId to dashboard.setFocus. Existing task/clear actions retain their contract. |
+| focus / setFocus | convex/dashboard.ts | Reads/writes one indexed dailyFocus record per owner/day. Validates parent ownership, open state, recurrence eligibility, subtask membership/completion and selected-day eligibility. Saved completed focus stays visible; removed/rescheduled subtasks stop appearing on the old day. |
+
+Schema: dailyFocus.subtaskId is optional, preserving existing task-only records. No new feeds or polling were added. Desktop task/subtask panels share available height with independent scroll areas; collapsing either releases space to the other. Mobile keeps natural page flow and the existing Tasks/Schedule tabs. scripts/check-today-dashboard.mjs covers subtask ownership, date/completion guards, persistence and switching back to task focus.

@@ -26,6 +26,7 @@ export function useDayViewModel({
   onFocus,
   navigation,
   subtasks,
+  focusSteps = [],
   loadingMore = false,
   ...props
 }: TodayDashboardProps & {
@@ -33,11 +34,12 @@ export function useDayViewModel({
   day: DayWindow;
   now: number;
   name?: string;
-  focus: TaskRecord | null;
+  focus: (TaskRecord & { focusSubtask?: { id: string; title: string; completed: boolean } }) | null;
   focusSaving: boolean;
   onFocus: (id: string) => void;
   navigation?: ReactNode;
   subtasks?: ReactNode;
+  focusSteps?: { id: string; title: string; parent: TaskRecord }[];
   loadingMore?: boolean;
 }) {
   const [requestedDomain, setDomainFilter] = useState("all");
@@ -56,6 +58,7 @@ export function useDayViewModel({
         : task.domainId === domainFilter),
   );
   const summary = summarizeDay(scopedTasks, day);
+  const [tasksExpanded, setTasksExpanded] = useState(true);
   const [focusExpanded, setFocusExpanded] = useState(false);
   const [mobileTab, setMobileTab] = useState<"tasks" | "schedule">("tasks");
   const [group, setGroup] = useState("all");
@@ -128,7 +131,7 @@ export function useDayViewModel({
         (domainFilter === "uncategorized"
           ? !focus.domain
           : focus.domainId === domainFilter)) &&
-      (summary.tasks.find((task) => task._id === focus._id) ?? focus)) ||
+      ({ ...(summary.tasks.find((task) => task._id === focus._id) ?? focus), focusSubtask: focus.focusSubtask })) ||
     null;
   async function complete(task: TaskRecord) {
     if (pending.has(task._id)) return;
@@ -178,6 +181,7 @@ export function useDayViewModel({
     : "Your day";
 
   return {
+    tasksExpanded, setTasksExpanded, focusSteps,
     tasks,
     day,
     now,

@@ -91,6 +91,7 @@ export default defineSchema({
     ])
     .index("by_taskId_and_timestamp", ["taskId", "timestamp"]),
   dailyFocus: defineTable({
+    subtaskId: v.optional(v.string()),
     ownerId: v.string(),
     date: v.string(),
     taskId: v.id("tasks"),

@@ -124,7 +124,8 @@ export function useDayData(props: TodayDashboardProps) {
     try {
       await setFocus({
         ...args,
-        taskId: id === "none" ? null : (id as Id<"tasks">),
+        taskId: id === "none" ? null : (id.split("::")[0] as Id<"tasks">),
+        ...(id.includes("::") ? { subtaskId: id.split("::")[1] } : {}),
       });
       toast.success(
         id === "none" ? "Focus cleared." : "Focus selected for this day.",

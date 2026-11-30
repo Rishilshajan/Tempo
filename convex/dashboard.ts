@@ -5,6 +5,7 @@ import {
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { taskView } from "./taskFields";
+import { subtaskSnapshot } from "./taskDetailHelpers";
 import { isPlannedOccurrence, toTaskView } from "./taskViews";
 import { calendarDateSchema } from "../src/lib/validation/task";
 import { belongsToDay, dayWindow } from "../src/lib/today-model";
@@ -139,7 +140,7 @@ export const subtaskFeed = query({
 
 export const focus = query({
   args: { date: v.string(), timezone: v.string(), today: v.string() },
-  returns: v.union(v.null(), taskView),
+  returns: v.union(v.null(), v.object({ ...taskView.fields, focusSubtask: v.optional(v.object({ id: v.string(), title: v.string(), completed: v.boolean() })) })),
   handler: async (ctx, args) => {
     const user = await ctx.auth.getUserIdentity();
     if (!user) throw new ConvexError("Please sign in to view your focus.");
@@ -152,13 +153,13 @@ export const focus = query({
       )
       .unique();
     const task = selection ? await ctx.db.get(selection.taskId) : null;
-    return task &&
-      task.ownerId === user.tokenIdentifier &&
-      // Keep the saved focus visible after completion; new selections still require open tasks.
-      !(await isPlannedOccurrence(ctx, task)) &&
-      belongsToDay(task, day)
-      ? await toTaskView(ctx, task)
-      : null;
+    if (!task || task.ownerId !== user.tokenIdentifier || task.recurrenceCancelled || await isPlannedOccurrence(ctx, task)) return null;
+    const view = await toTaskView(ctx, task);
+    const step = selection?.subtaskId ? view.subtasks.find(step => step.id === selection.subtaskId) : undefined;
+    if (selection?.subtaskId && !step) return null;
+    const stepDate = step?.scheduledDate ?? step?.dueDate;
+    if (stepDate ? stepDate !== args.date : !belongsToDay(task, day)) return null;
+    return { ...view, ...(step ? { focusSubtask: { id: step.id, title: step.title, completed: step.completedAt !== undefined } } : {}) };
   },
 });
 
@@ -167,6 +168,7 @@ export const setFocus = mutation({
     date: v.string(),
     timezone: v.string(),
     taskId: v.union(v.id("tasks"), v.null()),
+    subtaskId: v.optional(v.string()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -175,16 +177,21 @@ export const setFocus = mutation({
     const day = checkedWindow(args.date, args.timezone, Date.now());
     if (args.date < day.today)
       throw new ConvexError("Choose today or a future date.");
+    if (args.subtaskId && !args.taskId) throw new ConvexError("Choose a parent task for this subtask.");
     if (args.taskId) {
       const task = await ctx.db.get(args.taskId);
       if (
         !task ||
         task.ownerId !== user.tokenIdentifier ||
         task.status !== "open" ||
-        !belongsToDay(task, day) ||
+        task.recurrenceCancelled ||
         await isPlannedOccurrence(ctx, task)
       )
         throw new ConvexError("Choose an open task from this day.");
+      const step = args.subtaskId ? (await subtaskSnapshot(ctx, task)).find(step => step.id === args.subtaskId) : undefined;
+      if (args.subtaskId && (!step || step.completedAt !== undefined)) throw new ConvexError("Choose an open subtask from this day.");
+      const stepDate = step?.scheduledDate ?? step?.dueDate;
+      if (stepDate ? stepDate !== args.date : !belongsToDay(task, day)) throw new ConvexError("Choose work from this day.");
     }
     const existing = await ctx.db
       .query("dailyFocus")
@@ -193,12 +200,13 @@ export const setFocus = mutation({
       )
       .unique();
     if (args.taskId) {
-      if (existing) await ctx.db.patch(existing._id, { taskId: args.taskId });
+      if (existing) await ctx.db.patch(existing._id, { taskId: args.taskId, subtaskId: args.subtaskId });
       else
         await ctx.db.insert("dailyFocus", {
           ownerId: user.tokenIdentifier,
           date: args.date,
           taskId: args.taskId,
+          ...(args.subtaskId ? { subtaskId: args.subtaskId } : {}),
         });
     } else if (existing) await ctx.db.delete(existing._id);
     return null;

@@ -6,7 +6,7 @@
 import { TaskSelect } from "@/components/tasks/task-select";
 import { taskTones } from "@/components/tasks/task-status";
 import { Button } from "@/components/ui/button";
-import { CheckCheck } from "lucide-react";
+import { CheckCheck, ChevronDown } from "lucide-react";
 import { DayTaskRow } from "./day-task-row";
 import type { useDayViewModel } from "./use-day-view-model";
 /**
@@ -21,13 +21,16 @@ export function DayTaskPanel({
   model: ReturnType<typeof useDayViewModel>;
 }) {
   const { day, now, focusSaving, onFocus, loadingMore, props, setDomainFilter, summary, group, setGroup, prioritiesHeading, pending, today, options, effectiveDomainFilter, listedTasks, hasTaskFilters, noMatches, filtered, activeFocus, complete } = model;
+  const { tasksExpanded, setTasksExpanded } = model;
   return (
     <section
       id="day-priorities"
       aria-labelledby="priorities-heading"
+      data-expanded={tasksExpanded}
       className="dashboard-task-panel min-w-0 rounded-xl border border-border bg-card p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" aria-expanded={tasksExpanded} aria-controls="day-task-content" onClick={() => setTasksExpanded(!tasksExpanded)} className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 text-left">
         <h2
           ref={prioritiesHeading}
           tabIndex={-1}
@@ -48,8 +51,10 @@ export function DayTaskPanel({
             )
           </span>
         </h2>
-        <Button size="sm" className="min-h-9 lg:hidden" disabled={day.date < day.today} onClick={() => props.onCreateTask({ date: day.date })}>Create task</Button>
-        {hasTaskFilters && (
+        <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-muted-foreground ${tasksExpanded ? "rotate-180" : ""}`} />
+        </button>
+        {tasksExpanded && <Button size="sm" className="min-h-9 lg:hidden" disabled={day.date < day.today} onClick={() => props.onCreateTask({ date: day.date })}>Create task</Button>}
+        {tasksExpanded && hasTaskFilters && (
           <div className="w-full min-w-0 sm:w-44">
             <TaskSelect
               label="Filter priorities by domain"
@@ -60,6 +65,7 @@ export function DayTaskPanel({
           </div>
         )}
       </div>
+      <div id="day-task-content" hidden={!tasksExpanded} className="dashboard-task-content min-h-0">
       {hasTaskFilters && (
         <div
           className="my-3 flex max-w-full flex-nowrap gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible"
@@ -144,9 +150,9 @@ export function DayTaskPanel({
                 now={now}
                 pending={pending.has(task._id)}
                 onFocus={() =>
-                  onFocus(task._id === activeFocus?._id ? "none" : task._id)
+                  onFocus(task._id === activeFocus?._id && !activeFocus.focusSubtask ? "none" : task._id)
                 }
-                focused={task._id === activeFocus?._id}
+                focused={task._id === activeFocus?._id && !activeFocus.focusSubtask}
                 focusSaving={focusSaving || day.date < day.today}
                 onComplete={() => complete(task)}
                 onOpen={() => props.onOpenTask(task)}
@@ -183,6 +189,7 @@ export function DayTaskPanel({
             </ul>
           </details>
         )}
+      </div>
       </div>
     </section>
   );
