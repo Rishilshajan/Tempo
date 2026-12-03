@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 const checks = [
   "check-typescript-any",
   "check-ai-foundation",
+  "check-ai-proposals",
   "check-ui-structure",
   "check-deployment-target",
   "check-clerk-config", "check-domain-validation", "check-domain-settings", "check-settings",

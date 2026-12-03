@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { domainFields } from "./domainFields";
 import { taskFields, taskInputFields, storedSubtask } from "./taskFields";
 import { notificationPreferences, pushPlatform } from "./notificationFields";
+import { aiProposalFields } from "./ai/proposalContracts";
 import {
   subtaskFields,
   noteFields,
@@ -11,6 +12,7 @@ import {
 } from "./taskDetailFields";
 
 export default defineSchema({
+  aiProposals: defineTable(aiProposalFields).index("by_ownerId_and_requestId", ["ownerId", "requestId"]),
   // TEMPO-009: minimal metadata only; never store prompts, transcripts or model replies here.
   aiUsageState: defineTable({
     key: v.string(), day: v.string(), count: v.number(),
@@ -130,6 +132,7 @@ export default defineSchema({
     ])
     .index("by_status", ["status"])
     .index("by_ownerId", ["ownerId"])
+    .index("by_ownerId_and_title", ["ownerId", "title"])
     .index("by_ownerId_and_requestId", ["ownerId", "requestId"])
     .index("by_ownerId_and_status_and_workDate", [
       "ownerId",

@@ -1,6 +1,6 @@
-# TEMPO-009 — Phase 1 foundation
+# TEMPO-009 — AI foundations (Phases 1–2)
 
-This is the backend foundation, not a released assistant UI. No task/domain tools,
+This is the backend foundation with user-scoped proposal validation, not a released assistant UI. No model-facing task/domain tools,
 task writes, microphone capture, spoken replies, conversation history or briefings
 are implemented here. Typed, pasted and future voice transcripts share one text
 contract. Future writes must use existing forms, validation and explicit review.
@@ -80,3 +80,66 @@ verify duplicate suppression and no task writes. Never expose a public auth bypa
 or deploy real task test fixtures for a connection test.
 
 The single function/caller inventory remains root `code-map.md` (local, Git-ignored).
+
+## Phase 2: proposals, validation and workspace boundaries
+
+`ai/proposals:prepare` accepts `{requestId: UUID, payload: JSON string, source}`.
+It authenticates and checks AI availability, then validates at most 32000 input
+characters with strict shared `ai-proposal.ts` schemas. Neither owner IDs nor task
+runtime fields (status/progress/metadata) are accepted. It makes no Gemini calls.
+
+- Create payload: `{kind:"create", values:{title,priority,schedule,timezone,...},
+  domain?:{by:"id"|"name",value}|{by:"uncategorized"}, questions?:[]}`.
+  Optional form fields follow the existing task schema; missing required fields
+  return clarification. Relative/ambiguous date strings are not valid timestamps.
+- Edit payload: `{kind:"edit",target:{by:"id"|"title",value},changes:{...},
+  domain?,editScope?:"this"|"future",subtaskChanges?:[],questions?:[]}`.
+  Only fields explicitly present are changed. Null clears optional description,
+  estimate or recurrence; Uncategorized explicitly clears the domain.
+- Subtask edits are granular `{op:"add",title,dueDate?}`, `{op:"update",key,
+  title?,dueDate?:string|null}` or `{op:"remove",key}`. Unmentioned steps retain
+  their identity/order/completion state. Cross-task or repeated keys are rejected.
+- Outstanding questions always return clarification rather than a ready draft.
+  Language extraction/ambiguity detection belongs to the later model integration;
+  Phase 2 does not pretend to infer intent from resolved numeric dates.
+
+Every title query uses `tasks.by_ownerId_and_title` with authenticated owner ID.
+Titles must match exactly and uniquely; duplicated/truncated results require an
+explicit task ID. Domain-name lookup reads at most 51 rows from that owner's
+`by_ownerId` index; <=50 are matched with normalized case-insensitive equality.
+More domains, duplicate names or no matches require explicit selection. This is
+never an all-users/consolidated-domain lookup. ID lookups check ownership before
+exposing values, and only owned candidates are returned. Review records are keyed
+by owner and request UUID; one user cannot inspect another user's draft.
+
+Creation reuses `createTaskSchema`; edits reuse `editTaskSchema`, including the
+existing exception for untouched historical dates. Recurring edits must explicitly
+choose occurrence scope; changing recurrence requires future scope. Completed
+tasks cannot have schedule/timezone changed until reopened. Validation is repeated
+when review opens, including dates that become invalid after local midnight.
+
+Ready values live only in `aiProposals`, expire after 15 minutes and are cleaned up
+by a scheduled bounded deletion. This table stores validated draft content for
+review, unlike Phase 1's content-free request ledger. It is not conversation history.
+There are no task, subtask, domain, activity or reminder writes. Reusing a UUID with
+the same canonical proposal/source returns the existing draft without extending
+expiry; a different payload is a conflict. SHA-256 fingerprints capture the complete
+target task, actual normalized subtasks, selected domain and managed series for
+future-scope edits. Changed/deleted/foreign references or expired proposals cannot
+be treated as ready. Proposal preparation is independently limited per user to a
+10/minute token bucket (capacity 2) and 100 per fixed 24-hour limiter window.
+
+`ai/proposals:inspect` is a mutation-shaped read/revalidation, because checks use
+fresh server time; it does not approve or execute anything. It remains available
+for owned drafts while new proposal preparation is paused. Every ready result says
+`reviewRequired:true, executable:false`. There is intentionally no confirm/apply
+endpoint. A later save workflow must revalidate ownership, snapshots, fields and
+explicit confirmation atomically at the task-write boundary; an earlier inspect
+result is not an authorization token and must not be trusted as one.
+
+Modules: `proposalContracts.ts` (storage/wire validators), `proposalHelpers.ts`
+(ownership/resolution/fingerprints), `proposalValidation.ts` (shared task rules and
+preserving merges), `proposals.ts` (review lifecycle). No changes to Phase 1 model
+output or model-facing tools were made. UI, extraction and voice capture remain
+later phases. Run `node scripts/check-ai-proposals.mjs` for the multi-user, strict
+validation, retry, preservation, stale-data and expiry regression checks.
