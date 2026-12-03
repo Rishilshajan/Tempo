@@ -1,6 +1,6 @@
 /**
  * TEMPO-001 — Accessible mobile landing navigation state and menu behavior.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 "use client";
 

@@ -1,6 +1,6 @@
 /* Global stylesheet entry. TEMPO-001 landing, TEMPO-002 auth, TEMPO-003 Today.
  * Ordered global CSS imports keep the existing cascade; no CSS Modules.
- * See src/components/code-map.md for the feature ownership map.
+ * See code-map.md for the feature ownership map.
  */
 @import "tailwindcss";
 @import "tw-animate-css";

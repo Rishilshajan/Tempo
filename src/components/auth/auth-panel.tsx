@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Server session check, Clerk form presentation, and alternate auth links.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 import Link from "next/link";
 import { Suspense } from "react";

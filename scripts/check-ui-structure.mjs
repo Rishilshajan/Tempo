@@ -40,4 +40,16 @@ for (const file of [
   assert.match(source, /TEMPO-004/, `${file} must identify its My Tasks ownership`);
   assert.doesNotMatch(source, /\b(?:useQuery|usePaginatedQuery|useMutation)\s*\(/, `${file} must receive data/actions from its owner`);
 }
-console.log(`PASS: ${files.length} frontend source files are below 500 lines; Today and My Tasks sections share their data/action owners.`);
+// TEMPO-007 keeps data/state hooks out of the rendering components.
+for (const file of [
+  "task-detail-sheet.tsx", "task-detail-workspace.tsx", "detail-summary.tsx",
+  "detail-subtasks.tsx", "detail-threads.tsx", "thread-tasks.tsx",
+  "thread-relationships.tsx", "detail-activity.tsx", "detail-notes.tsx",
+  "detail-shared.tsx", "description-preview.tsx",
+]) {
+  const source = await readFile(path.join("src/components/tasks", file), "utf8");
+  assert.match(source, /TEMPO-007/, `${file} must identify task detail ownership`);
+  assert.doesNotMatch(source, /\b(?:useState|useEffect|useRef|useId|useQuery|usePaginatedQuery|useMutation)\s*\(/, `${file} must delegate state/data to its hook`);
+  assert.doesNotMatch(source, /\b(?:z|v)\.object\s*\(/, `${file} must reuse shared validation`);
+}
+console.log(`PASS: ${files.length} frontend source files are below 500 lines; Today, My Tasks and Task Details preserve their data/action owners.`);

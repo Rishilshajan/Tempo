@@ -33,3 +33,10 @@ assert.equal(calendarTasks([dst],"2026-11-01","America/New_York",now).length,1);
 assert.equal(calendarTasks([dst],"2026-10-31","America/New_York",now).length,0);
 assert.equal(calendarTasks([base,overnight],"2026-10-31","UTC",now)[0],overnight);
 console.log("PASS: calendar week/year boundaries, fixed blocks crossing midnight, exact midnight end, due dates, carried work, historical completion, DST, and task ordering.");
+
+const monthSessions = Array.from({length:30},(_,index)=> { const date="2026-11-"+String(index+1).padStart(2,"0");return {...base,_id:"session-"+index,seriesId:"series",recurrencePlanned:index>0,workDate:date,schedule:{type:"flexible",dueDate:date}}; });
+for(let index=0;index<30;index++) assert.deepEqual(calendarTasks(monthSessions,"2026-11-"+String(index+1).padStart(2,"0"),"UTC",now).map(row=>row._id),["session-"+index]);
+const rolledSession={...monthSessions[0],workDate:"2026-11-02"};
+assert.equal(calendarTasks([rolledSession],"2026-11-01","UTC",now).length,1);
+assert.equal(calendarTasks([rolledSession],"2026-11-02","UTC",now).length,0,"roll-forward does not duplicate a recurring calendar session");
+console.log("PASS: all 30 recurring sessions remain on their own calendar dates, including carried sessions.");

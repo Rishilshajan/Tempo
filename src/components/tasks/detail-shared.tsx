@@ -1,17 +1,28 @@
+/**
+ * TEMPO-007 — detail-shared: task detail presentation and related actions.
+ * Ownership: components/tasks; app routes only compose the workspace.
+ * Code map: code-map.md. Named functions document caller, purpose and trigger below.
+ */
 "use client";
-import { errorMessage } from "@/components/today/today-dashboard";
+import { errorMessage } from "@/components/today/day-errors";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+Dialog,
+DialogContent,
+DialogDescription,
+DialogFooter,
+DialogHeader,
+DialogTitle,
 } from "@/components/ui/dialog";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { toast } from "sonner";
+import { useConfirmDelete } from "./hooks/use-confirm-delete";
 
+/**
+ * TEMPO-007-F26 — detailError
+ * Purpose: Converts mutation failures to a readable toast.
+ * Used by: Detail forms and actions. Trigger: A save/update fails.
+ */
 export function detailError(error: unknown) {
   toast.error(
     error instanceof Error && !("data" in error)
@@ -19,6 +30,11 @@ export function detailError(error: unknown) {
       : errorMessage(error, "Couldn’t save this change. Please try again."),
   );
 }
+/**
+ * TEMPO-007-F27 — detailTime
+ * Purpose: Formats a timestamp in the task timezone.
+ * Used by: Detail child components. Trigger: A step time is displayed.
+ */
 export function detailTime(at: number, timezone: string, includeDate = false) {
   return new Intl.DateTimeFormat(undefined, {
     timeZone: timezone,
@@ -27,6 +43,11 @@ export function detailTime(at: number, timezone: string, includeDate = false) {
     minute: "2-digit",
   }).format(at);
 }
+/**
+ * TEMPO-007-F28 — DetailEmpty
+ * Purpose: Provides the shared compact empty state.
+ * Used by: DetailSubtasks; DetailNotes. Trigger: A detail collection is empty.
+ */
 export function DetailEmpty({
   icon,
   title,
@@ -46,6 +67,11 @@ export function DetailEmpty({
     </div>
   );
 }
+/**
+ * TEMPO-007-F29 — ConfirmDelete
+ * Purpose: Confirms destructive actions and blocks dismissal while saving.
+ * Used by: Detail workspace and child tabs. Trigger: Delete is requested.
+ */
 export function ConfirmDelete({
   title,
   description,
@@ -59,7 +85,7 @@ export function ConfirmDelete({
   onDelete: () => Promise<unknown>;
   confirmLabel?: string;
 }) {
-  const [busy, setBusy] = useState(false);
+  const { busy, setBusy } = useConfirmDelete({ title, description, onClose, onDelete, confirmLabel });
   return (
     <Dialog
       open
@@ -101,10 +127,9 @@ export function ConfirmDelete({
 }
 
 /**
- * TEMPO-003-F40 - DetailRow
- * Purpose: Provides the existing DetailRow behavior for its owning view.
- * Used by: See src/components/code-map.md for direct callers.
- * Trigger: The owning view renders or its associated interaction runs.
+ * TEMPO-007-F30 — DetailRow
+ * Purpose: Aligns a metadata label/icon and value.
+ * Used by: DetailSummary. Trigger: A metadata field renders.
  */
 export function DetailRow({
   icon,

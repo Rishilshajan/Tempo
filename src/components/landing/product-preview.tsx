@@ -1,6 +1,6 @@
 /**
  * TEMPO-001 — Static sample task and Today illustrations; no live task operations.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 import {
   ArrowUpRight,

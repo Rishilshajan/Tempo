@@ -1,7 +1,7 @@
 /**
  * TEMPO-004 - Shared Kanban lanes, cards, list and calendar-agenda rows.
  * Used by: MyTasksBoard; MyTasksCalendar. Shared consumers remain supported.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Button } from "@/components/ui/button";

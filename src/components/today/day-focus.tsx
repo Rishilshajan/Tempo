@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - DayFocus: existing view markup; no data subscriptions.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { TaskSelect } from "@/components/tasks/task-select";
@@ -11,7 +11,7 @@ import type { useDayViewModel } from "./use-day-view-model";
 /**
  * TEMPO-003-F20 - DayFocus
  * Purpose: Displays the shared collapsible focus selection and its actions.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function DayFocus({

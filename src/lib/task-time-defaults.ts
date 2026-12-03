@@ -1,6 +1,6 @@
 /**
  * TEMPO-005 - Pure new-task fixed-time prefills; no persistence or clock subscription.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 import { zonedTimestamp } from "./validation/recurrence";
 import { localDateKey } from "./validation/task";

@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Single draft-state owner and derived validation.
  * Used by: TaskForm.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { taskTimeDefaults } from "@/lib/task-time-defaults";
@@ -323,31 +323,14 @@ function addStep() {
   /**
  * TEMPO-005-F12 - updateSteps
  * Purpose: Updates subtask draft state and clears prior errors.
- * Used by: TaskFormSubtasks; addStep; moveStep.
- * Trigger: Subtask text, date, order or membership changes.
+ * Used by: TaskFormSubtasks; addStep.
+ * Trigger: Subtask text, date or membership changes.
  */
 function updateSteps(update: (previous: Step[]) => Step[]) {
     setErrors({});
     setError(null);
     setSteps(update);
   }
-  /**
- * TEMPO-005-F13 - moveStep
- * Purpose: Reorders neighboring draft subtasks without persistence.
- * Used by: TaskFormSubtasks.
- * Trigger: A subtask move-up or move-down action is clicked.
- */
-function moveStep(index: number, direction: number) {
-    updateSteps((previous) => {
-      const next = [...previous];
-      [next[index], next[index + direction]] = [
-        next[index + direction],
-        next[index],
-      ];
-      return next;
-    });
-  }
-
   return {
     domains,
     initialDomainId,
@@ -436,6 +419,5 @@ function moveStep(index: number, direction: number) {
     changeDuration,
     addStep,
     updateSteps,
-    moveStep,
   };
 }

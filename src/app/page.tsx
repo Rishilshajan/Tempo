@@ -1,6 +1,6 @@
 /**
  * TEMPO-001 — Public landing route and signed-in visitor redirect.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 import { SiteHeader } from "@/components/landing/site-header";
 import { auth } from "@clerk/nextjs/server";

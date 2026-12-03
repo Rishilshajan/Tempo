@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Title, description, domain, priority and edit scope fields.
  * Used by: TaskForm.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { DomainLabel } from "@/components/domains/domain-appearance";

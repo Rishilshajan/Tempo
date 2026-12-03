@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Edit adapter using the shared creation form.
  * Used by: TaskDetailWorkspace.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { useState } from "react";

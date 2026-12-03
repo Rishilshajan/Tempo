@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Auth handoff fallback while the dashboard route streams.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 import { AuthProgress } from "@/components/auth/auth-progress";
 

@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Connection status helper; currently has no callers.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 "use client";
 

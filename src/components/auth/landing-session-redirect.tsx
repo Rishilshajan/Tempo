@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Client session redirect for restored or cached landing pages.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 "use client";
 import { useAuth } from "@clerk/nextjs";

@@ -1,6 +1,6 @@
 /**
  * TEMPO-001 — Shared public header, logo, and signup action; also used by TEMPO-002.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 import { TempoLogo } from "@/components/brand/tempo-logo";
 import Link from "next/link";

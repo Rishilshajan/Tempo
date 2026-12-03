@@ -7,7 +7,7 @@ const checks = [
   "check-ui-structure",
   "check-deployment-target",
   "check-clerk-config", "check-domain-validation", "check-domain-settings",
-  "check-task-validation", "check-task-handlers", "check-task-details",
+  "check-task-validation", "check-task-handlers", "check-task-details", "check-task-detail-ui",
   "check-recurrence", "check-session-series", "check-roll-forward",
   "check-today-dashboard", "check-calendar", "check-kanban",
   "check-overlay-history", "check-verification-data",

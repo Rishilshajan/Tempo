@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - TEMPO-003-F11: shared daily/review/completed row actions.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import type {
@@ -22,7 +22,7 @@ import { errorMessage } from "./day-errors";
 /**
  * TEMPO-003-F11 - DayTaskRow
  * Purpose: Displays one shared task row with completion, status, focus and rescheduling.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function DayTaskRow({

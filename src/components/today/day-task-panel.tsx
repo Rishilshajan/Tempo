@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - DayTaskPanel: existing view markup; no data subscriptions.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { TaskSelect } from "@/components/tasks/task-select";
@@ -12,7 +12,7 @@ import type { useDayViewModel } from "./use-day-view-model";
 /**
  * TEMPO-003-F21 - DayTaskPanel
  * Purpose: Displays filtered daily work, review backlog and completed sections.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function DayTaskPanel({

@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - ConnectedDay: composes reused presentation and a single state hook.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { DaySubtasks } from "./day-subtasks";
@@ -10,7 +10,7 @@ import { useDayData } from "./use-day-data";
 /**
  * TEMPO-003-F06 - ConnectedDay
  * Purpose: Composes the live day using useDayData, with a loading fallback.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function ConnectedDay(input: Parameters<typeof useDayData>[0]) {

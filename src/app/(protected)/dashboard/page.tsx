@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 — Authenticated dashboard route; renders the live workspace.
- * Code map: src/components/code-map.md; dashboard contract: src/components/today/README.md.
+ * Code map: code-map.md; dashboard contract: src/components/today/README.md.
  */
 import type { Id } from "../../../../convex/_generated/dataModel";
 import type { Metadata } from "next";

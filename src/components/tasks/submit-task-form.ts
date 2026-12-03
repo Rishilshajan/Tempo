@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Validated submission through parent-owned persistence.
  * Used by: TaskForm.onSubmit.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import {

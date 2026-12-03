@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Shared auth-to-workspace loading presentation.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 /**
  * TEMPO-002-F09 — AuthProgress

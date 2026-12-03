@@ -1,7 +1,7 @@
 /**
  * TEMPO-004 - Shared select input, priority options and priority label.
  * Used by: MyTasksBoard; DayTaskPanel; task forms. Shared consumers remain supported.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # keep the example env tracked
 !.env.example
+
+# Local unified project code map
+/code-map.md

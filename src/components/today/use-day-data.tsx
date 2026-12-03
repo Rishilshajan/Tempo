@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - useDayData: state and actions owned once per mounted view.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { dayWindow } from "@/lib/today-model";
@@ -21,7 +21,7 @@ import type { TodayDashboardProps } from "./today-types";
 /**
  * TEMPO-003-F17 - useDayData
  * Purpose: Owns one set of live day feeds, local clock, pagination and focus actions.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function useDayData(props: TodayDashboardProps) {

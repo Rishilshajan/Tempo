@@ -1,31 +1,39 @@
+/**
+ * TEMPO-007 — task-detail-sheet: task detail presentation and related actions.
+ * Ownership: components/tasks; app routes only compose the workspace.
+ * Code map: code-map.md. Named functions document caller, purpose and trigger below.
+ */
 "use client";
-import { useState } from "react";
-import { useQuery } from "convex/react";
-import { CalendarDays, X } from "lucide-react";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
+Sheet,
+SheetClose,
+SheetContent,
+SheetDescription,
+SheetHeader,
+SheetTitle,
 } from "@/components/ui/sheet";
-import {
-  TaskList,
-  type TaskRecord,
-  type SetTaskCompleted,
-  type SetTaskProgress,
-} from "./task-list";
+import { CalendarDays,X } from "lucide-react";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { useDetailSession, useTaskDetailActions } from "./hooks/use-detail-session";
 import { TaskDetailWorkspace } from "./task-detail-workspace";
+import {
+TaskList,
+type SetTaskCompleted,
+type SetTaskProgress,
+type TaskRecord,
+} from "./task-list";
 import { TaskScheduleForm } from "./task-schedule-form";
 
 type Actions = {
   onSetCompleted: SetTaskCompleted;
   onSetProgress: SetTaskProgress;
 };
+/**
+ * TEMPO-007-F01 — TaskDetailSheet
+ * Purpose: Opens the responsive detail sheet and retains mobile full-screen navigation.
+ * Used by: TodaySurface. Trigger: A task is opened or the sheet closes.
+ */
 export function TaskDetailSheet({
   id,
   onClose,
@@ -41,21 +49,24 @@ export function TaskDetailSheet({
       <SheetContent
         data-task-detail-drawer=""
         showCloseButton={false}
-        className="!inset-y-auto !top-0 !left-0 !right-auto !h-dvh !w-dvw !max-w-none gap-0 overflow-hidden bg-card sm:!left-auto sm:!right-0 sm:!w-full sm:!max-w-[540px]"
+        className="!inset-y-auto !top-0 !left-0 !right-auto !h-dvh !w-dvw !max-w-none gap-0 overflow-hidden bg-card sm:!left-auto sm:!right-0 sm:!w-full sm:!max-w-[640px] lg:!max-w-[760px]"
       >
         {id && <DetailSession key={id} initialId={id} onClose={onClose} {...actions} />}
       </SheetContent>
     </Sheet>
   );
 }
+/**
+ * TEMPO-007-F02 — DetailSession
+ * Purpose: Loads the selected task and tracks linked-task navigation history.
+ * Used by: TaskDetailSheet. Trigger: The selected task or history changes.
+ */
 function DetailSession({
   initialId,
   onClose,
   ...actions
 }: Actions & { initialId: Id<"tasks">; onClose: () => void }) {
-  const [history, setHistory] = useState<Id<"tasks">[]>([initialId]);
-  const id = history[history.length - 1];
-  const task = useQuery(api.tasks.get, { id });
+  const { history, setHistory, id, task } = useDetailSession({ initialId, onClose, ...actions });
   if (!task)
     return (
       <>
@@ -114,7 +125,11 @@ function DetailSession({
   );
 }
 
-/** The isolated sample dashboard uses the same task actions and scheduling form. */
+/**
+ * TEMPO-007-F03 — TaskDetailContent
+ * Purpose: Handles TaskDetailContent within its owning detail component.
+ * Used by: Owning component in task-detail-sheet. Trigger: Its associated render, form or control invokes it.
+ */
 export function TaskDetailContent({
   task,
   onSetCompleted,
@@ -124,7 +139,7 @@ export function TaskDetailContent({
   task: TaskRecord;
   onReschedule: (schedule: TaskRecord["schedule"]) => Promise<unknown>;
 }) {
-  const [editing, setEditing] = useState(false);
+  const { editing, setEditing } = useTaskDetailActions();
   return (
     <div className="space-y-5">
       <TaskList

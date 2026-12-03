@@ -1,44 +1,51 @@
+/**
+ * TEMPO-007 — detail-subtasks: task detail presentation and related actions.
+ * Ownership: components/tasks; app routes only compose the workspace.
+ * Code map: code-map.md. Named functions document caller, purpose and trigger below.
+ */
 "use client";
-import { useRef, useState, type FormEvent } from "react";
-import { useMutation } from "convex/react";
-import {
-  ArrowDown,
-  ArrowUp,
-  CheckCheck,
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-  Circle,
-  CircleCheck,
-  Plus,
-} from "lucide-react";
-import { toast } from "sonner";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+Dialog,
+DialogContent,
+DialogDescription,
+DialogFooter,
+DialogHeader,
+DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+DropdownMenu,
+DropdownMenuContent,
+DropdownMenuItem,
+DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { subtaskDetailSchema } from "@/lib/validation/task-details";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { localDateKey } from "@/lib/validation/task";
-import type { TaskRecord, SetTaskCompleted } from "./task-list";
-import { ConfirmDelete, DetailEmpty, detailError } from "./detail-shared";
+import {
+ArrowDown,
+ArrowUp,
+CheckCheck,
+Circle,
+CircleCheck,
+MoreHorizontal,
+Pencil,
+Plus,
+Trash2,
+} from "lucide-react";
+import { ConfirmDelete,DetailEmpty,detailError } from "./detail-shared";
+import { useDetailSubtasks } from "./hooks/use-detail-subtasks";
+import { useSubtaskEditor } from "./hooks/use-subtask-editor";
+import { useSubtaskRow } from "./hooks/use-subtask-row";
+import type { SetTaskCompleted,TaskRecord } from "./task-list";
 
 type Step = TaskRecord["subtasks"][number];
+/**
+ * TEMPO-007-F09 — DetailSubtasks
+ * Purpose: Renders subtask progress/list and a single inline add form.
+ * Used by: TaskDetailWorkspace Subtasks tab. Trigger: The tab opens or a subtask changes.
+ */
 export function DetailSubtasks({
   task,
   onSetCompleted,
@@ -46,59 +53,14 @@ export function DetailSubtasks({
   task: TaskRecord;
   onSetCompleted: SetTaskCompleted;
 }) {
-  const add = useMutation(api.taskDetails.addSubtask);
-  const [title, setTitle] = useState("");
-  const [busy, setBusy] = useState(false);
-  const request = useRef<string | null>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const complete = task.subtasks.filter(
-    (step) => step.completedAt !== undefined,
-  ).length;
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy) return;
-    const parsed = subtaskDetailSchema.safeParse({
-      title,
-    });
-    if (!parsed.success) {
-      toast.error(parsed.error.issues[0].message);
-      input.current?.focus();
-      return;
-    }
-    request.current ??= crypto.randomUUID();
-    setBusy(true);
-    try {
-      await add({
-        taskId: task._id,
-        ...parsed.data,
-        requestId: request.current,
-      });
-      setTitle("");
-      request.current = null;
-      requestAnimationFrame(() => input.current?.focus());
-    } catch (error) {
-      detailError(error);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { title, setTitle, busy, input, complete, submit } = useDetailSubtasks({ task, onSetCompleted });
   return (
     <div className="space-y-4">
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2 text-xs">
           <h3 className="text-[11px] uppercase tracking-wide text-muted-foreground">
-            Subtasks ({task.subtasks.length})
+            Subtasks ({complete}/{task.subtasks.length})
           </h3>
-          {task.subtasks.length < 30 && (
-            <button
-              type="button"
-              onClick={() => input.current?.focus()}
-              className="ml-auto flex min-h-8 items-center gap-1 text-xs text-primary"
-            >
-              <Plus className="size-3.5" />
-              Add step
-            </button>
-          )}
           <span className="sr-only">
             {complete} of {task.subtasks.length} completed
             {task.subtasks.length
@@ -127,7 +89,7 @@ export function DetailSubtasks({
           Add a subtask to keep the next action clear.
         </DetailEmpty>
       )}
-      <ol className="divide-y divide-border rounded-lg border border-border">
+      <ol className={task.subtasks.length ? "divide-y divide-border rounded-lg border border-border" : "hidden"}>
         {task.subtasks.map((step, index) => (
           <SubtaskRow
             key={`${step.id}:${step.updatedAt ?? step.title}:${step.completedAt ?? "open"}`}
@@ -173,6 +135,11 @@ export function DetailSubtasks({
     </div>
   );
 }
+/**
+ * TEMPO-007-F11 — SubtaskRow
+ * Purpose: Owns one step completion, edit, date, reorder and remove controls.
+ * Used by: DetailSubtasks. Trigger: A step renders or its action is used.
+ */
 function SubtaskRow({
   task,
   step,
@@ -184,37 +151,7 @@ function SubtaskRow({
   index: number;
   onSetCompleted: SetTaskCompleted;
 }) {
-  const update = useMutation(api.taskDetails.updateSubtask);
-  const move = useMutation(api.taskDetails.moveSubtask);
-  const remove = useMutation(api.taskDetails.deleteSubtask);
-  const [title, setTitle] = useState(step.title);
-  const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const done = step.completedAt !== undefined;
-  const subtaskId = step.id as Id<"subtasks">;
-  async function save(values: {
-    title: string;
-    dueDate?: string;
-    scheduledDate?: string;
-  }) {
-    const parsed = subtaskDetailSchema.safeParse(values);
-    if (!parsed.success) {
-      throw new Error(parsed.error.issues[0].message);
-    }
-    await update({ taskId: task._id, subtaskId, ...parsed.data });
-  }
-  async function run(action: () => Promise<unknown>) {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await action();
-    } catch (error) {
-      detailError(error);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { move, remove, title, setTitle, busy, editing, setEditing, deleting, setDeleting, done, subtaskId, save, run } = useSubtaskRow({ task, step, index, onSetCompleted });
   return (
     <li className="min-w-0 p-2">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-1 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
@@ -351,6 +288,11 @@ function SubtaskRow({
     </li>
   );
 }
+/**
+ * TEMPO-007-F14 — SubtaskEditor
+ * Purpose: Renders the step title/date dialog from useSubtaskEditor state and the shared save action.
+ * Used by: Owning component in detail-subtasks. Trigger: Its associated render, form or control invokes it.
+ */
 function SubtaskEditor({
   step,
   timezone,
@@ -366,10 +308,7 @@ function SubtaskEditor({
     scheduledDate?: string;
   }) => Promise<unknown>;
 }) {
-  const [title, setTitle] = useState(step.title);
-  const [dueDate, setDueDate] = useState(step.dueDate ?? "");
-  const [scheduledDate, setScheduledDate] = useState(step.scheduledDate ?? "");
-  const [busy, setBusy] = useState(false);
+  const { title, setTitle, dueDate, setDueDate, scheduledDate, setScheduledDate, busy, setBusy } = useSubtaskEditor({ step, timezone, onClose, onSave });
   return (
     <Dialog
       open

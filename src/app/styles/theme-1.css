@@ -2,7 +2,7 @@
 /* Tempo shared theme and application styles.
  * TEMPO-001: landing-* rules style the public landing page and shared header.
  * TEMPO-002: auth-* rules style login/signup layouts and Clerk form appearance.
- * Source references: src/components/code-map.md. Other app styles remain shared.
+ * Source references: code-map.md. Other app styles remain shared.
  */
 
 /* A full-screen mobile task drawer covers the scroll-locked page's gutter. */

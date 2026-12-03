@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - DayCommandCenter: composes reused presentation and a single state hook.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { useDayViewModel } from "./use-day-view-model";
 /**
  * TEMPO-003-F09 - DayCommandCenter
  * Purpose: Composes existing daily sections with one view-model hook.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function DayCommandCenter(input: Parameters<typeof useDayViewModel>[0]) {

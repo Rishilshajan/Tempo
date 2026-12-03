@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Shared form composition, scrolling body and action footer.
  * Used by: CreateTaskSheet.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Button } from "@/components/ui/button";

@@ -1,7 +1,7 @@
 /**
- * TEMPO-005 - Subtask drafts, dates, ordering and limits.
+ * TEMPO-005 - Subtask drafts, dates and limits.
  * Used by: TaskForm.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Button } from "@/components/ui/button";
@@ -14,12 +14,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowDown, ArrowUp, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import type { useTaskFormState } from "./use-task-form-state";
 
 /**
  * TEMPO-005-F17 - TaskFormSubtasks
- * Purpose: Renders bounded subtask rows and add/reorder/remove controls.
+ * Purpose: Renders bounded subtask rows and add/remove controls.
  * Used by: TaskForm.
  * Trigger: Subtask drafts render or change.
  */
@@ -28,7 +28,7 @@ export function TaskFormSubtasks({
 }: {
   model: ReturnType<typeof useTaskFormState>;
 }) {
-  const { steps, stepTitle, setStepTitle, errors, today, addStep, updateSteps, moveStep } = model;
+  const { steps, stepTitle, setStepTitle, errors, today, addStep, updateSteps } = model;
   const dateIssues = new Map(model.dateIssues
     .filter((issue) => issue.path[0] === "subtasks" && typeof issue.path[1] === "number")
     .map((issue) => [issue.path[1] as number, issue.message]));
@@ -112,20 +112,6 @@ export function TaskFormSubtasks({
                       <MoreHorizontal aria-hidden="true" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        disabled={index === 0}
-                        onClick={() => moveStep(index, -1)}
-                      >
-                        <ArrowUp aria-hidden="true" />
-                        Move up
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={index === steps.length - 1}
-                        onClick={() => moveStep(index, 1)}
-                      >
-                        <ArrowDown aria-hidden="true" />
-                        Move down
-                      </DropdownMenuItem>
                       <DropdownMenuItem
                         variant="destructive"
                         onClick={() =>

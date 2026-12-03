@@ -1,7 +1,7 @@
 /**
  * TEMPO-004 - Shared validated reschedule popover.
  * Used by: BoardCard; CompactBoardRow; DayTaskRow. Shared consumers remain supported.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { CalendarDays } from "lucide-react";

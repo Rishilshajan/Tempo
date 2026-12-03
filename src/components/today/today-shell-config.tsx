@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - Shared workspace prop contract, navigation and client-only account widgets.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { type CreateDomainValues } from "@/components/domains/create-domain-sheet";

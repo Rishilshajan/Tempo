@@ -1,12 +1,12 @@
 /**
  * TEMPO-004 - My Tasks composition and filter/view controls.
  * Used by: TodaySurface. Shared consumers remain supported.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
-import { taskLane } from "@/lib/kanban-model";
+import { taskLane, isBoardOccurrence } from "@/lib/kanban-model";
 import { DndContext, DragOverlay, closestCorners } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -101,7 +101,7 @@ export function MyTasksBoard(input: Parameters<typeof useMyTasksBoard>[0]) {
                 tasks.filter(
                   (task) =>
                     task.status === "open" &&
-                    !task.recurrencePlanned &&
+                    isBoardOccurrence(task) &&
                     (!domain.id || task.domainId === domain.id),
                 ).length
               }

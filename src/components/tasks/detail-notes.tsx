@@ -1,40 +1,39 @@
+/**
+ * TEMPO-007 — detail-notes: task detail presentation and related actions.
+ * Ownership: components/tasks; app routes only compose the workspace.
+ * Code map: code-map.md. Named functions document caller, purpose and trigger below.
+ */
 "use client";
-import { useRef, useState, type FormEvent } from "react";
-import { useMutation, usePaginatedQuery } from "convex/react";
-import {
-  MoreHorizontal,
-  NotebookPen,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
-import { toast } from "sonner";
-import { api } from "../../../convex/_generated/api";
-import type { Doc } from "../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import {
+DropdownMenu,
+DropdownMenuContent,
+DropdownMenuItem,
+DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { DescriptionPreview } from "./description-preview";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { noteSchema } from "@/lib/validation/task-details";
 import { taskTimestamp } from "@/lib/task-datetime";
+import {
+MoreHorizontal,
+NotebookPen,
+Pencil,
+Trash2,
+} from "lucide-react";
+import type { Doc } from "../../../convex/_generated/dataModel";
+import { DescriptionPreview } from "./description-preview";
+import { ConfirmDelete,DetailEmpty } from "./detail-shared";
+import { useDetailNotes } from "./hooks/use-detail-notes";
+import { useNoteEditor } from "./hooks/use-note-editor";
 import type { TaskRecord } from "./task-list";
-import { ConfirmDelete, DetailEmpty, detailError } from "./detail-shared";
 
+/**
+ * TEMPO-007-F22 — DetailNotes
+ * Purpose: Lists notes with one Add note entry point and edit/delete flows.
+ * Used by: TaskDetailWorkspace Notes tab. Trigger: The tab opens or a note action is chosen.
+ */
 export function DetailNotes({ task }: { task: TaskRecord }) {
-  const { results, status, loadMore } = usePaginatedQuery(
-    api.taskDetails.listNotes,
-    { taskId: task._id },
-    { initialNumItems: 10 },
-  );
-  const remove = useMutation(api.taskDetails.deleteNote);
-  const [editor, setEditor] = useState<Doc<"notes"> | "new" | null>("new");
-  const [deleting, setDeleting] = useState<Doc<"notes"> | null>(null);
+  const { results, status, loadMore, remove, editor, setEditor, deleting, setDeleting } = useDetailNotes({ task });
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
@@ -44,15 +43,14 @@ export function DetailNotes({ task }: { task: TaskRecord }) {
             Capture context, decisions, and completed work.
           </p>
         </div>
-        <Button
+        {editor === null && <Button
           variant="secondary"
           className="min-h-10 shrink-0 text-xs"
           disabled={editor !== null}
           onClick={() => setEditor("new")}
         >
-          <Plus className="size-3.5" />
           Add note
-        </Button>
+        </Button>}
       </div>
       {editor && (
         <NoteEditor
@@ -107,6 +105,11 @@ export function DetailNotes({ task }: { task: TaskRecord }) {
     </div>
   );
 }
+/**
+ * TEMPO-007-F23 — NoteCard
+ * Purpose: Renders note content, timestamp and edit/delete controls supplied by DetailNotes.
+ * Used by: Owning component in detail-notes. Trigger: Its associated render, form or control invokes it.
+ */
 function NoteCard({
   note,
   timezone,
@@ -162,6 +165,11 @@ function NoteCard({
     </article>
   );
 }
+/**
+ * TEMPO-007-F24 — NoteEditor
+ * Purpose: Validates and saves a note with retry-safe request ID and keyboard submit.
+ * Used by: DetailNotes. Trigger: A note draft is submitted or cancelled.
+ */
 function NoteEditor({
   task,
   note,
@@ -171,37 +179,7 @@ function NoteEditor({
   note?: Doc<"notes">;
   onClose: () => void;
 }) {
-  const save = useMutation(api.taskDetails.saveNote);
-  const [title, setTitle] = useState(note?.title ?? "");
-  const [content, setContent] = useState(note?.content ?? "");
-  const type = note?.type ?? "general";
-  const [busy, setBusy] = useState(false);
-  const request = useRef<string | null>(null);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (busy) return;
-    const parsed = noteSchema.safeParse({ title, content, type });
-    if (!parsed.success) {
-      toast.error(parsed.error.issues[0].message);
-      return;
-    }
-    request.current ??= crypto.randomUUID();
-    setBusy(true);
-    try {
-      await save({
-        taskId: task._id,
-        ...(note ? { noteId: note._id } : {}),
-        ...parsed.data,
-        requestId: request.current,
-      });
-      toast.success(note ? "Note updated." : "Note added.");
-      onClose();
-    } catch (error) {
-      detailError(error);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { title, setTitle, content, setContent, busy, submit } = useNoteEditor({ task, note, onClose });
   return (
     <section
       aria-label={note ? "Edit note" : "Add note"}

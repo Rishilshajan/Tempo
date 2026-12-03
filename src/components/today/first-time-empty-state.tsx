@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 — Existing onboarding actions for an empty workspace.
- * Code map: src/components/code-map.md; dashboard contract: src/components/today/README.md.
+ * Code map: code-map.md; dashboard contract: src/components/today/README.md.
  */
 "use client";
 

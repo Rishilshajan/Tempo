@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Keeps the auth UI coherent while Clerk activates a session.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 "use client";
 import { useAuth } from "@clerk/nextjs";

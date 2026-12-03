@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Shared date/time field adapter.
  * Used by: TaskFormSchedule.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { DatePicker } from "@/components/ui/date-picker";

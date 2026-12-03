@@ -1,7 +1,7 @@
 /**
  * TEMPO-004 - Shared domain, schedule, effort, subtask and thread badges.
  * Used by: BoardCard; CompactBoardRow; DayTaskRow. Shared consumers remain supported.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Clock3, ListChecks, GitBranch } from "lucide-react";

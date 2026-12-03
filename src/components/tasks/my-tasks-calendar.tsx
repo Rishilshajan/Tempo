@@ -1,7 +1,7 @@
 /**
  * TEMPO-004 - Month/week/day calendar and selected-day agenda.
  * Used by: MyTasksBoard. Shared consumers remain supported.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 

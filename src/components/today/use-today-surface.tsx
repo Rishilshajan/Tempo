@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - useTodaySurface: state and actions owned once per mounted view.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import type { DomainSummary } from "@/components/domains/domain-appearance";
@@ -13,7 +13,7 @@ import type { TaskPrefill } from "./today-types";
 /**
  * TEMPO-003-F22 - useTodaySurface
  * Purpose: Owns existing workspace navigation, domain dialogs and task overlay state.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function useTodaySurface({

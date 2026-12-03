@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Shared Props and Step type contracts.
  * Used by: CreateTaskSheet; useTaskFormState; submitTaskForm.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 import { type DomainSummary } from "@/components/domains/domain-appearance";
 import { type CreateTaskValues } from "@/lib/validation/task";

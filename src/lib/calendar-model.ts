@@ -1,7 +1,7 @@
 /**
  * TEMPO-004 - Pure date-grid and selected-day task calculations.
  * Used by: MyTasksCalendar. Shared consumers remain supported.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 import type { TaskRecord } from "@/components/tasks/task-list";
 import { belongsToDay, dayWindow } from "./today-model";
@@ -55,7 +55,9 @@ export function calendarTasks(
     .filter((task) =>
       task.schedule.type === "fixed"
         ? task.schedule.startAt >= day.start && task.schedule.startAt < day.end
-        : belongsToDay(task, day),
+        : task.seriesId || task.recurrence
+          ? (task.schedule.dueDate ?? task.workDate) === date
+          : belongsToDay(task, day),
     )
     .sort((a, b) => {
       if (a.status !== b.status) return a.status === "completed" ? 1 : -1;

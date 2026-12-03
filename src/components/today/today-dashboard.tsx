@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - TEMPO-003-F05: error boundary and compatibility exports for existing callers.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,7 @@ class DayErrorBoundary extends Component<
 /**
  * TEMPO-003-F05 - TodayDashboard
  * Purpose: Wraps ConnectedDay in the existing error boundary and preserves public exports.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function TodayDashboard(props: TodayDashboardProps) {

@@ -1,11 +1,12 @@
 /**
  * TEMPO-004 - My Tasks state, clock, filters and drag mutations.
  * Used by: MyTasksBoard. Shared consumers remain supported.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import {
   filterTasks,
+  isBoardOccurrence,
   taskLane,
   type BoardFilters,
   type Lane,
@@ -124,7 +125,7 @@ const update = (key: keyof BoardFilters, value: string) => {
   const completedDay =
     filters.date === "custom" && filters.from ? filters.from : undefined;
   const visible = rows.filter((task) => {
-    if (task.recurrencePlanned) return false;
+    if (!isBoardOccurrence(task)) return false;
     if (task.status !== "completed") return true;
     if (hideCompleted) return false;
     if (older) return true;

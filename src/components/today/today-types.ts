@@ -3,7 +3,7 @@
  * Purpose: Keep timeline creation and daily callbacks independent of render modules.
  * Used by: TodayDashboard and TodaySurface.
  * Runtime: None; all imports and exports in this file are types.
- * Code map: src/components/code-map.md; behavior audit: ./README.md.
+ * Code map: code-map.md; behavior audit: ./README.md.
  */
 import type { DomainSummary } from "@/components/domains/domain-appearance";
 import type {

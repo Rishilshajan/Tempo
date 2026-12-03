@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - TodaySurface: composes reused presentation and a single state hook.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { TempoLogo } from "@/components/brand/tempo-logo";
@@ -35,7 +35,7 @@ import { WorkspaceSearch } from "./workspace-search";
 /**
  * TEMPO-003-F04 - TodaySurface
  * Purpose: Composes the existing workspace header, views, and editor overlays.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function TodaySurface(input: Parameters<typeof useTodaySurface>[0]) {

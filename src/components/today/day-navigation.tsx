@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - TEMPO-003-F07: selected-day navigation.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import type { TaskPrefill } from "./today-types";
 /**
  * TEMPO-003-F07 - DayNavigation
  * Purpose: Provides the existing DayNavigation behavior for its owning view.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function DayNavigation({

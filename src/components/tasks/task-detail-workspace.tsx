@@ -1,9 +1,10 @@
 /**
- * TEMPO-003 - TaskDetailWorkspace: composes reused presentation and a single state hook.
- * Code map: src/components/code-map.md.
+ * TEMPO-007 — task-detail-workspace: task detail presentation and related actions.
+ * Ownership: components/tasks; app routes only compose the workspace.
+ * Code map: code-map.md. Named functions document caller, purpose and trigger below.
  */
 "use client";
-import { DomainLabel } from "@/components/domains/domain-appearance";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -17,45 +18,32 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { taskTimestamp } from "@/lib/task-datetime";
-import { formatMinutes } from "@/lib/today-model";
 import {
-  Activity,
   ArrowLeft,
-  CalendarDays,
-  CheckCheck,
-  CircleDot,
-  Clock3,
-  Flag,
-  Layers,
   MoreHorizontal,
   Pencil,
-  Repeat2,
   Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { DescriptionPreview } from "./description-preview";
+import { DetailSummary } from "./detail-summary";
 import { DetailActivity } from "./detail-activity";
 import { DetailNotes } from "./detail-notes";
-import { ConfirmDelete, DetailRow } from "./detail-shared";
+import { ConfirmDelete } from "./detail-shared";
 import { DetailSubtasks } from "./detail-subtasks";
 import { DetailThreads } from "./detail-threads";
 import { EditTaskSheet } from "./edit-task-sheet";
 import { TaskRescheduleCalendar } from "./task-reschedule-calendar";
-import { PriorityLabel } from "./task-select";
-import { TaskPill, TaskStatusSelect } from "./task-status";
 
-import { useTaskDetailWorkspace } from "./use-task-detail-workspace";
+import { useTaskDetailWorkspace } from "./hooks/use-task-detail-workspace";
 /**
- * TEMPO-003-F41 - TaskDetailWorkspace
- * Purpose: Provides the existing TaskDetailWorkspace behavior for its owning view.
- * Used by: See src/components/code-map.md for direct callers.
- * Trigger: The owning view renders or its associated interaction runs.
+ * TEMPO-007-F04 — TaskDetailWorkspace
+ * Purpose: Composes summary, desktop tabs, mobile sections and fixed footer actions.
+ * Used by: DetailSession. Trigger: The loaded task renders or a section/action changes.
  */
 export function TaskDetailWorkspace(input: Parameters<typeof useTaskDetailWorkspace>[0]) {
  const model=useTaskDetailWorkspace(input);
- const { task, onSetCompleted, onSetProgress, onOpenTask, onBack, onDeleted, tab, setTab, mobileSectionOpen, setMobileSectionOpen, mobileSectionId, mobileBack, sections, dialog, setDialog, busy, setBusy, remove, reschedule, completedSteps, today, progress, scheduleText, completeTask }=model;
+ const { task, onSetCompleted, onSetProgress, onOpenTask, onBack, onDeleted, tab, setTab, mobileSectionOpen, setMobileSectionOpen, mobileSectionId, mobileBack, sections, dialog, setDialog, busy, remove, reschedule, completedSteps, today, completeTask }=model;
  return (
     <>
       <div
@@ -128,115 +116,7 @@ export function TaskDetailWorkspace(input: Parameters<typeof useTaskDetailWorksp
               </SheetClose>
             </div>
           </div>
-          <div
-            className={`${mobileSectionOpen ? "hidden sm:block" : ""} space-y-3 px-4 pb-4 sm:max-h-[43dvh] sm:overflow-y-auto sm:px-5`}
-          >
-            <dl className="space-y-2 text-xs">
-              <DetailRow icon={<CalendarDays />} label="Created time">
-                <time dateTime={new Date(task._creationTime).toISOString()}>
-                  {taskTimestamp(task._creationTime, task.timezone)}
-                </time>
-              </DetailRow>
-              <DetailRow icon={<CircleDot />} label="Status">
-                <TaskStatusSelect
-                  task={task}
-                  disabled={busy}
-                  onBusyChange={setBusy}
-                  onSetCompleted={onSetCompleted}
-                  onSetProgress={onSetProgress}
-                />
-              </DetailRow>
-              <DetailRow icon={<Activity />} label="Progress">
-                <div className="flex max-w-64 items-center gap-2">
-                  <progress
-                    aria-label="Task progress"
-                    value={progress}
-                    max={100}
-                    className="h-2 min-w-0 flex-1 appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
-                  />
-                  <span className="tabular-nums">{progress}%</span>
-                </div>
-              </DetailRow>
-              <DetailRow icon={<Flag />} label="Priority">
-                <TaskPill
-                  tone={
-                    task.priority === "urgent"
-                      ? "overdue"
-                      : task.priority === "low"
-                        ? "completed"
-                        : "progress"
-                  }
-                >
-                  <PriorityLabel value={task.priority} />
-                </TaskPill>
-              </DetailRow>
-              <DetailRow icon={<Layers />} label="Domain">
-                <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-                  {task.domain ? (
-                    <DomainLabel {...task.domain} />
-                  ) : (
-                    "Uncategorized"
-                  )}
-                </span>
-              </DetailRow>
-              <DetailRow icon={<CalendarDays />} label="Schedule">
-                {scheduleText}
-              </DetailRow>
-              {task.schedule.type === "flexible" && (
-                <DetailRow icon={<CalendarDays />} label="Due date">
-                  {task.schedule.dueDate ?? "No due date"}
-                </DetailRow>
-              )}
-              <DetailRow icon={<Clock3 />} label="Estimate">
-                {task.estimatedMinutes
-                  ? formatMinutes(task.estimatedMinutes)
-                  : "Not set"}
-              </DetailRow>
-              {task.recurrence && (
-                <DetailRow icon={<Repeat2 />} label="Repeat">
-                  {task.recurrence.frequency === "weekdays"
-                    ? "Monday–Friday"
-                    : task.recurrence.weekdays?.length
-                      ? task.recurrence.weekdays
-                          .map(
-                            (day) =>
-                              ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][
-                                day
-                              ],
-                          )
-                          .join(", ")
-                      : `Every ${task.recurrence.interval} ${task.recurrence.unit}${task.recurrence.interval > 1 ? "s" : ""}`}
-                </DetailRow>
-              )}
-              {task.recurrence && (
-                <DetailRow icon={<CalendarDays />} label="Repeat ends">
-                  {task.recurrence.end.type === "date"
-                    ? new Intl.DateTimeFormat("en-GB", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                        timeZone: "UTC",
-                      }).format(
-                        new Date(task.recurrence.end.date + "T12:00:00Z"),
-                      )
-                    : task.recurrence.end.type === "count"
-                      ? task.recurrence.end.count +
-                        " sessions (including first)"
-                      : "No end date"}
-                </DetailRow>
-              )}
-            </dl>
-            <div className="rounded-lg bg-muted/30 p-3">
-              <p className="mb-1 text-xs font-medium">Description</p>
-              {task.description ? (
-                <DescriptionPreview text={task.description} />
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  No description added.
-                </p>
-              )}
-            </div>
-          </div>
+          <div className={mobileSectionOpen ? "hidden sm:block" : ""}><DetailSummary model={model} /></div>
         </header>
         <Tabs
           value={tab}
@@ -266,9 +146,9 @@ export function TaskDetailWorkspace(input: Parameters<typeof useTaskDetailWorksp
                   <span>
                     {label}
                     {count !== undefined && (
-                      <span className="ml-1.5 text-[10px] text-muted-foreground">
+                      <Badge variant="secondary" className="ml-1.5 h-5 min-w-5 rounded-full px-1.5 text-[10px] tabular-nums">
                         {count}
-                      </span>
+                      </Badge>
                     )}
                   </span>
                 </button>
@@ -301,21 +181,21 @@ export function TaskDetailWorkspace(input: Parameters<typeof useTaskDetailWorksp
           <TabsList aria-label="Task details tabs" className="hidden sm:grid">
             <TabsTrigger value="subtasks">
               Subtasks{" "}
-              <span className="rounded bg-primary/10 px-1 text-[9px] text-primary">
+              <Badge variant="secondary" className="h-5 min-w-5 rounded-full px-1.5 text-[10px] tabular-nums">
                 {completedSteps}/{task.subtasks.length}
-              </span>
+              </Badge>
             </TabsTrigger>
             <TabsTrigger value="thread">
-              Thread
+              Threads
               {(task.threadCount ?? 0) > 0 && (
-                <span className="text-[9px]">{task.threadCount}</span>
+                <Badge variant="secondary" className="h-5 min-w-5 rounded-full px-1.5 text-[10px] tabular-nums">{task.threadCount}</Badge>
               )}
             </TabsTrigger>
             <TabsTrigger value="activity">Activity</TabsTrigger>
             <TabsTrigger value="notes">
               Notes
               {(task.notesCount ?? 0) > 0 && (
-                <span className="text-[9px]">{task.notesCount}</span>
+                <Badge variant="secondary" className="h-5 min-w-5 rounded-full px-1.5 text-[10px] tabular-nums">{task.notesCount}</Badge>
               )}
             </TabsTrigger>
           </TabsList>
@@ -361,7 +241,6 @@ export function TaskDetailWorkspace(input: Parameters<typeof useTaskDetailWorksp
             onClick={() => void completeTask()}
             disabled={busy || task.recurrencePlanned}
           >
-            <CheckCheck className="size-4" />
             {busy
               ? "Saving…"
               : task.status === "completed"

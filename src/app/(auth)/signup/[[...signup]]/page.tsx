@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Catch-all account creation entry, including verification steps.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 import type { Metadata } from "next";
 import { AuthPanel } from "@/components/auth/auth-panel";

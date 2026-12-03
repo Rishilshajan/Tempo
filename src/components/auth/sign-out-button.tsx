@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Shared Clerk sign-out action with optional icon presentation.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 "use client";
 

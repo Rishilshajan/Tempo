@@ -62,3 +62,15 @@ assert.ok(audit.some(row=>row.eventType==="task_completed"));
 assert.ok(audit.some(row=>row.eventType==="task_reopened"));
 assert.ok([...records.values()].some(row=>row.taskId===b && row.eventType==="task_reordered"));
 console.log("PASS: Kanban owner guards, stale moves, invalid carried drops, atomic failure rollback, status transitions, completion/reopen timestamps, persisted reordering, continued work without deadline changes, combined filters, and activity history.");
+
+const recurrenceClock = Date.parse("2026-12-03T08:00:00Z");
+const recurring = {...continued, seriesId:"series", recurrencePlanned:false, workDate:"2026-12-03", schedule:{type:"flexible", dueDate:"2026-12-03"}};
+assert.equal(model.isBoardOccurrence(recurring),true);
+assert.equal(model.isBoardOccurrence({...recurring,schedule:{type:"flexible",dueDate:"2026-12-04"}}),true,"next recurring session stays visible in Planned before its day");
+assert.equal(model.isBoardOccurrence({...recurring,recurrencePlanned:true}),false,"later sessions stay out of list and Kanban");
+assert.equal(model.isBoardOccurrence({...recurring,workDate:"2026-12-03",schedule:{type:"flexible",dueDate:"2026-12-02"}}),true,"carried session remains actionable");
+assert.equal(model.isBoardOccurrence({...recurring,schedule:{type:"fixed",startAt:Date.parse("2026-12-03T15:00Z"),endAt:Date.parse("2026-12-03T16:00Z")}}),true,"today's session is visible before its start time");
+assert.equal(model.isBoardOccurrence({...recurring,schedule:{type:"fixed",startAt:Date.parse("2026-12-04T15:00Z"),endAt:Date.parse("2026-12-04T16:00Z")}}),true);
+console.log("PASS: recurring board visibility: today, future, planned and carried sessions.");
+
+assert.equal(model.taskLane({...recurring,progress:"not_started",workDate:"2026-12-04",schedule:{type:"flexible",dueDate:"2026-12-04"}},recurrenceClock),"planned");

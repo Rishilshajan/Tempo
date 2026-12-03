@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Schedule, timezone and duration fields.
  * Used by: TaskForm.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ export function TaskFormSchedule({
 }: {
   model: ReturnType<typeof useTaskFormState>;
 }) {
-  const { allowOverlap, setAllowOverlap, scheduleType, setScheduleType, timezone, startDate, setStartDate, endDate, setEndDate, startTime, setStartTime, endTime, setEndTime, dueDate, setDueDate, duration, setDuration, customHours, setCustomHours, customMinutes, setCustomMinutes, repeat, setError, errors, setErrors, today, currentTime, changeValue, changeDuration } = model;
+  const { scheduleType, setScheduleType, timezone, startDate, setStartDate, endDate, setEndDate, startTime, setStartTime, endTime, setEndTime, dueDate, setDueDate, duration, setDuration, customHours, setCustomHours, customMinutes, setCustomMinutes, repeat, setError, errors, setErrors, today, currentTime, changeValue, changeDuration } = model;
   const scheduleIssue = errors.schedule ?? model.dateIssues.find((issue) => issue.path[0] === "schedule")?.message;
   const endIssue = !!scheduleIssue && /end|finish/i.test(scheduleIssue);
   const timeIssue = !!scheduleIssue && /time|slot|hour|duration/i.test(scheduleIssue);
@@ -69,18 +69,9 @@ export function TaskFormSchedule({
               type="date"
               value={startDate}
               onChange={(value) => {
-                const shift =
-                  endDate === startDate
-                    ? 0
-                    : Math.max(
-                        0,
-                        Math.round(
-                          (Date.parse(endDate) - Date.parse(startDate)) /
-                            86400000,
-                        ),
-                      );
+                const offset = Math.max(0, Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86400000)) || 0;
                 setStartDate(value);
-                setEndDate(shiftDate(value, shift));
+                setEndDate(shiftDate(value, offset));
               }}
               minDate={today}
               required
@@ -128,39 +119,12 @@ export function TaskFormSchedule({
             minDate={today}
           />
         )}
-        {scheduleType === "fixed" &&
-          endDate === startDate &&
-          endTime <= startTime && (
-            <div className="rounded-lg border border-border p-3 text-xs">
-              <p>Ends the next day?</p>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => setEndDate(shiftDate(startDate, 1))}
-              >
-                Yes, end on {shiftDate(startDate, 1)}
-              </Button>
-            </div>
-          )}
-        {scheduleType === "fixed" &&
-          endDate > startDate &&
-          repeat !== "none" && (
-            <label className="flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={allowOverlap}
-                onChange={(e) => setAllowOverlap(e.target.checked)}
-              />
-              Allow overlapping recurring sessions (these may reserve the same
-              hours).
-            </label>
-          )}
+        {scheduleType === "fixed" && endDate === startDate && endTime <= startTime && <p role="alert" className="text-xs text-destructive">End time must be later than start time on the same date.</p>}
         <p className="text-[11px] text-muted-foreground">
           Timezone: {timezone}.{" "}
           {scheduleType === "flexible"
             ? "No fixed time slot is reserved."
-            : "Your chosen time window is saved as entered."}
+            : "Your chosen dates and times are saved as entered."}
         </p>
 
       </div>

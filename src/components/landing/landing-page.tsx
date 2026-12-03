@@ -1,6 +1,6 @@
 /**
  * TEMPO-001 — Landing hero, feature and workflow showcases, and footer.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 import Link from "next/link";
 import {

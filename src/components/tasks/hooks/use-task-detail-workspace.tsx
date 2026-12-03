@@ -1,6 +1,7 @@
 /**
- * TEMPO-003 - useTaskDetailWorkspace: state and actions owned once per mounted view.
- * Code map: src/components/code-map.md.
+ * TEMPO-007 — use-task-detail-workspace: task detail presentation and related actions.
+ * Ownership: components/tasks; app routes only compose the workspace.
+ * Code map: code-map.md. Named functions document caller, purpose and trigger below.
  */
 "use client";
 import { useOverlayBack } from "@/hooks/use-overlay-back";
@@ -14,20 +15,19 @@ import {
 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
-import { detailError } from "./detail-shared";
+import { api } from "../../../../convex/_generated/api";
+import type { Id } from "../../../../convex/_generated/dataModel";
+import { detailError } from "../detail-shared";
 import type {
   SetTaskCompleted,
   SetTaskProgress,
   TaskRecord,
-} from "./task-list";
+} from "../task-list";
 
 /**
- * TEMPO-003-F42 - useTaskDetailWorkspace
- * Purpose: Owns existing details tabs, overlay state and mutation actions.
- * Used by: See src/components/code-map.md for direct callers.
- * Trigger: The owning view renders or its associated interaction runs.
+ * TEMPO-007-F05 — useTaskDetailWorkspace
+ * Purpose: Owns detail navigation, progress, dialogs and guarded completion/reschedule actions.
+ * Used by: TaskDetailWorkspace. Trigger: The workspace mounts or an action is requested.
  */
 export function useTaskDetailWorkspace({
   task,
@@ -105,7 +105,12 @@ export function useTaskDetailWorkspace({
         hourCycle: "h23",
       }).formatRange(fixed.startAt, fixed.endAt)
     : "Flexible schedule";
-  async function completeTask() {
+  /**
+ * TEMPO-007-F06 — completeTask
+ * Purpose: Guards duplicate requests and completes/reopens through parent-owned actions.
+ * Used by: TaskDetailWorkspace footer. Trigger: Mark complete or Reopen task is clicked.
+ */
+async function completeTask() {
     if (busy) return;
     setBusy(true);
     try {

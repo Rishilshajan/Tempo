@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Shared sign-in/signup shell, public header, and copyright.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 import { inter } from "@/lib/fonts";
 import { SiteHeader } from "@/components/landing/site-header";

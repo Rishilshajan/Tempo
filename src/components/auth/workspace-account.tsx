@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Signed-in account controls used within the workspace.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 "use client";
 

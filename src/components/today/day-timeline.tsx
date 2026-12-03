@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - Existing timezone-aware timeline and scheduled-task interactions.
- * Code map: src/components/code-map.md; dashboard contract: src/components/today/README.md.
+ * Code map: code-map.md; dashboard contract: src/components/today/README.md.
  */
 "use client";
 

@@ -1,6 +1,6 @@
 /**
  * TEMPO-002 — Catch-all login entry, including Clerk sign-in steps.
- * Code map: src/components/code-map.md
+ * Code map: code-map.md
  */
 import type { Metadata } from "next";
 import { AuthPanel } from "@/components/auth/auth-panel";

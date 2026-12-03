@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Shared task-form validation focus helpers.
  * Used by: submitTaskForm; local field groups.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 
@@ -24,7 +24,7 @@ export function taskIssueSelector(issue: TaskFormIssue): string {
     case "schedule":
       if (/end time|end.*later/i.test(issue.message)) return '[aria-label="End time"]';
       if (/start.*time|time slot|start now/i.test(issue.message)) return '[aria-label="Start time"]';
-      return '[aria-label="Start date"], [data-validation-field="due-date"] button, [aria-label="Due date (Optional)"]';
+      return '[aria-label="Date"], [aria-label="Start date"], [data-validation-field="due-date"] button, [aria-label="Due date (Optional)"]';
     case "recurrence":
       if (/end date/i.test(issue.message)) return '[aria-label="Repeat end date"]';
       if (/weekday|repeat days/i.test(issue.message)) return '[aria-label="Repeat weekdays"] button';

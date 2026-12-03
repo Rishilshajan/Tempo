@@ -31,6 +31,9 @@ assert.equal(spring.endAt, Date.parse("2026-03-08T07:45:00Z"));
 const autumn = taskTimeDefaults(Date.parse("2026-11-01T05:56:00Z"), "America/New_York");
 assert.equal(autumn.startAt, Date.parse("2026-11-01T06:00:00Z"));
 assert.equal(autumn.endAt - autumn.startAt, 3600000);
+const lateEvening=taskTimeDefaults(Date.parse("2026-12-03T23:10:00Z"),"UTC");
+assert.equal(lateEvening.endAt - lateEvening.startAt,3600000);
+assert.equal(new Date(lateEvening.endAt).toISOString().slice(0,10),"2026-12-04");
 console.log("PASS: future quarter-hour task defaults, date rollover, future-date prefills, explicit timeline picks and DST transitions.");
 const RealDate = Date;
 const clock = RealDate.parse("2026-01-01T12:00:00Z");
@@ -327,14 +330,15 @@ const estimateBundle = await build({
       import { renderToStaticMarkup } from "react-dom/server";
       import { TaskFormSchedule } from "./src/components/tasks/task-form-schedule";
       import { useTaskFormState } from "./src/components/tasks/use-task-form-state";
-      function Harness({ duration }) {
+      function Harness({ duration, fixed = false }) {
         const model = useTaskFormState({
           open: true, onOpenChange: () => {}, domains: [], canSubmit: true,
           onCreate: async () => {}, saving: false, setSaving: () => {},
           inFlightRef: { current: false },
         });
-        return <TaskFormSchedule model={{ ...model, duration }} />;
+        return <TaskFormSchedule model={{ ...model, duration, ...(fixed ? { scheduleType: "fixed" } : {}) }} />;
       }
+      export const renderFixed = () => renderToStaticMarkup(<Harness duration="none" fixed />);
       export const renderEstimate = (duration) => renderToStaticMarkup(<Harness duration={duration} />);
     `,
     resolveDir: process.cwd(), loader: "tsx",
@@ -352,3 +356,11 @@ const customEstimate = estimateModule.exports.renderEstimate("custom");
 assert.match(customEstimate, /aria-label="Estimated hours"/);
 assert.match(customEstimate, /aria-label="Estimated minutes"/);
 console.log("PASS: real schedule section hides custom duration inputs for no estimate/presets and reveals them for Custom.");
+
+const fixedMarkup = estimateModule.exports.renderFixed();
+assert.match(fixedMarkup, /aria-label="Start date"/);
+assert.match(fixedMarkup, /aria-label="End date"/);
+assert.match(fixedMarkup, /aria-label="Start time"/);
+assert.match(fixedMarkup, /aria-label="End time"/);
+assert.doesNotMatch(fixedMarkup, /Ends the next day|Yes, end on/);
+console.log("PASS: fixed-time form has start/end dates and times, without next-day suggestions.");

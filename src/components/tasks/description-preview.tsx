@@ -1,22 +1,19 @@
+/**
+ * TEMPO-007 — description-preview: task detail presentation and related actions.
+ * Ownership: components/tasks; app routes only compose the workspace.
+ * Code map: code-map.md. Named functions document caller, purpose and trigger below.
+ */
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
 import { Markdown } from "@/components/ui/markdown";
+import { useDescriptionPreview } from "./hooks/use-description-preview";
 
+/**
+ * TEMPO-007-F31 — DescriptionPreview
+ * Purpose: Displays a readable collapsible text/Markdown preview.
+ * Used by: DetailSummary; DetailNotes. Trigger: Description or note content renders.
+ */
 export function DescriptionPreview({ text }: { text: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const [clipped, setClipped] = useState(false);
-  const body = useRef<HTMLDivElement>(null);
-  const id = useId();
-  useEffect(() => {
-    const element = body.current;
-    if (!element) return;
-    const measure = () =>
-      setClipped(element.scrollHeight > element.clientHeight + 1);
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    measure();
-    return () => observer.disconnect();
-  }, [expanded, text]);
+  const { expanded, setExpanded, clipped, body, id } = useDescriptionPreview({ text });
   return (
     <div className="min-w-0">
       <div

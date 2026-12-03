@@ -1,7 +1,7 @@
 /**
  * TEMPO-004 - Shared status controls and badge tone definitions.
  * Used by: BoardCard; CompactBoardRow; DayTaskRow; TaskList. Shared consumers remain supported.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { ChevronDown } from "lucide-react";

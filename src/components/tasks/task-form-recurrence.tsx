@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Repeat cadence and termination fields.
  * Used by: TaskForm.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ export function TaskFormRecurrence({
     || model.dateIssues.find((issue) => issue.path[0] === "recurrence")?.message;
   const endDateIssue = recurrenceIssue && /end date/i.test(recurrenceIssue) ? recurrenceIssue : undefined;
   return (
-    <div role="group" aria-label="Recurrence settings" data-validation-field="recurrence" aria-invalid={!!recurrenceIssue || undefined} aria-describedby={recurrenceIssue && !endDateIssue ? errorId : undefined}>
+    <div className="space-y-4" role="group" aria-label="Recurrence settings" data-validation-field="recurrence" aria-invalid={!!recurrenceIssue || undefined} aria-describedby={recurrenceIssue && !endDateIssue ? errorId : undefined}>
       {editingTask?.recurrence && editScope === "this" ? (
         <p className="border-t border-border pt-3 text-xs text-muted-foreground">
           Repeat pattern unchanged. Choose “This and future occurrences” above

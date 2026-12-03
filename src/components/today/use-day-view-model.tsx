@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 - useDayViewModel: state and actions owned once per mounted view.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { DomainLabel } from "@/components/domains/domain-appearance";
@@ -13,7 +13,7 @@ import type { TodayDashboardProps } from "./today-types";
 /**
  * TEMPO-003-F18 - useDayViewModel
  * Purpose: Owns daily filtering, summary calculations and local presentation state.
- * Used by: See src/components/code-map.md for direct callers.
+ * Used by: See code-map.md for direct callers.
  * Trigger: The owning view renders or its associated interaction runs.
  */
 export function useDayViewModel({

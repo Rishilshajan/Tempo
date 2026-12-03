@@ -1,7 +1,7 @@
 /**
  * TEMPO-005 - Create/edit sheet shell, focus target and saving dismissal guard.
  * Used by: TodaySurface; EditTaskSheet.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 "use client";
 import { Button } from "@/components/ui/button";

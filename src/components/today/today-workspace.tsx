@@ -1,6 +1,6 @@
 /**
  * TEMPO-003 — Existing live workspace data and task/domain mutation boundary.
- * Code map: src/components/code-map.md; dashboard contract: src/components/today/README.md.
+ * Code map: code-map.md; dashboard contract: src/components/today/README.md.
  */
 "use client";
 

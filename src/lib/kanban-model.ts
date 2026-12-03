@@ -1,7 +1,7 @@
 /**
  * TEMPO-004 - Pure lane classification, task-date and combined-filter rules.
  * Used by: useMyTasksBoard; MyTasksBoard; MyTasksCalendar. Shared consumers remain supported.
- * Code map: src/components/code-map.md.
+ * Code map: code-map.md.
  */
 import { localDateKey } from "./validation/task";
 import { dayWindow, isCarried, belongsToDay } from "./today-model";
@@ -32,6 +32,11 @@ export function taskDate(task: TaskRecord) {
     ? localDateKey(new Date(task.schedule.startAt), task.timezone)
     : task.schedule.dueDate;
 }
+/** TEMPO-004-F38 — Keep the current/next recurrence in the board, including upcoming work. */
+export function isBoardOccurrence(task: TaskRecord) {
+  return !task.recurrencePlanned;
+}
+
 export type BoardFilters = {
   domain: string;
   priority: string;
