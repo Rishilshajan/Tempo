@@ -2,7 +2,8 @@ import { cronJobs, makeFunctionReference } from "convex/server";
 import { internal } from "./_generated/api";
 
 const crons = cronJobs();
-crons.interval("tempo-notification-recovery", { hours: 1 },
+// Safety net only: task changes arm exact delivery timers immediately.
+crons.interval("tempo-notification-recovery", { minutes: 30 },
   makeFunctionReference<"mutation", Record<string, never>>("notificationScheduling:reconcile"), {});
 // Local midnight is different for each task. Catch up safely after any missed run.
 crons.interval(

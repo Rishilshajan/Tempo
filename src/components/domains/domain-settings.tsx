@@ -1,21 +1,9 @@
+/** TEMPO-008 — Settings presentation; state/actions live in feature hooks. Shared UI/validation is reused. Code map: code-map.md. */
 "use client";
-import { useState } from "react";
-import {
-  DndContext,
-  PointerSensor,
-  KeyboardSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  useSortable,
-  arrayMove,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { DndContext, closestCenter } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { useDomainSettings } from "./hooks/use-domain-settings";
+import { useDomainRow } from "./hooks/use-domain-row";
 import { CSS } from "@dnd-kit/utilities";
 import {
   Check,
@@ -24,7 +12,6 @@ import {
   Trash2,
   Layers,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DomainLabel, type DomainSummary } from "./domain-appearance";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -40,14 +27,21 @@ type Props = {
   onEdit: (domain: DomainSummary) => void;
   onDelete: (domain: DomainSummary) => void;
 };
+/**
+ * TEMPO-008-F20 — DomainRow
+ * Purpose: Separates drag availability from Edit/Delete availability and renders shared controls.
+ * Used by: DomainSettings. Trigger: A domain row renders or its action runs.
+ */
 function DomainRow({
   domain,
   disabled,
+  dragDisabled,
   onEdit,
   onDelete,
 }: {
   domain: DomainSummary;
   disabled: boolean;
+  dragDisabled: boolean;
   onEdit: Props["onEdit"];
   onDelete: Props["onDelete"];
 }) {
@@ -58,7 +52,7 @@ function DomainRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: domain._id, disabled });
+  } = useDomainRow(domain._id, dragDisabled);
   return (
     <li
       ref={setNodeRef}
@@ -72,7 +66,7 @@ function DomainRow({
         type="button"
         {...attributes}
         {...listeners}
-        disabled={disabled}
+        disabled={dragDisabled}
         aria-label={"Reorder " + domain.name}
         className="flex size-10 shrink-0 touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40"
       >
@@ -91,6 +85,7 @@ function DomainRow({
       <Button
         variant="ghost"
         size="icon"
+        className="size-10"
         aria-label={"Edit " + domain.name}
         onClick={() => onEdit(domain)}
         disabled={disabled}
@@ -101,7 +96,7 @@ function DomainRow({
         variant="ghost"
         size="icon"
         aria-label={"Delete " + domain.name}
-        className="text-muted-foreground hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+        className="size-10 text-muted-foreground hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-400"
         onClick={() => onDelete(domain)}
         disabled={disabled}
       >
@@ -110,6 +105,11 @@ function DomainRow({
     </li>
   );
 }
+/**
+ * TEMPO-008-F21 — DomainSettings
+ * Purpose: Composes the domain order model, status/retry feedback and create/edit/delete actions.
+ * Used by: TodaySurface settings section. Trigger: Domain settings opens or an order changes.
+ */
 export function DomainSettings({
   domains,
   loading,
@@ -121,30 +121,7 @@ export function DomainSettings({
   onEdit,
   onDelete,
 }: Props) {
-  const [pending, setPending] = useState<DomainSummary[] | null>(null);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-  const rows = pending ?? domains ?? [];
-  const busy = pending !== null;
-  async function move({ active, over }: DragEndEvent) {
-    if (!over || active.id === over.id || busy || loading || hasMore || !onReorder) return;
-    const from = rows.findIndex((d) => d._id === active.id),
-      to = rows.findIndex((d) => d._id === over.id);
-    if (from < 0 || to < 0) return;
-    const ordered = arrayMove(rows, from, to);
-    setPending(ordered);
-    try {
-      await onReorder(ordered.map((d) => d._id));
-    } catch {
-      toast.error("Couldn't save the domain order. Please try again.");
-    } finally {
-      setPending(null);
-    }
-  }
+  const { rows, busy, status, sensors, move, retry } = useDomainSettings({ domains, loading, hasMore, onReorder });
   return (
     <div className="space-y-6">
       <header>
@@ -183,10 +160,12 @@ export function DomainSettings({
           </span>
           <span
             role="status"
-            className="inline-flex shrink-0 items-center gap-1 text-primary"
+            className={`inline-flex shrink-0 items-center gap-1 ${status === "error" ? "text-destructive" : "text-primary"}`}
           >
             {busy ? (
               "Saving…"
+            ) : status === "error" ? (
+              <>Not saved <Button variant="ghost" onClick={() => void retry()}>Retry</Button></>
             ) : (
               <>
                 <Check size={14} />
@@ -217,7 +196,8 @@ export function DomainSettings({
                   <DomainRow
                     key={domain._id}
                     domain={domain}
-                    disabled={busy || loading || !!hasMore || !onReorder}
+                    disabled={busy || loading}
+                    dragDisabled={busy || loading || !!hasMore || !onReorder}
                     onEdit={onEdit}
                     onDelete={onDelete}
                   />

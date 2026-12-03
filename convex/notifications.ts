@@ -9,6 +9,7 @@ import { shiftDate, zonedTimestamp } from "../src/lib/validation/recurrence";
 import { addReminder, localTime, quietSettings, type Reminder } from "./notificationDelivery";
 import { backgroundJobsEnabled, syncOwnerNotifications } from "./notificationScheduling";
 import { subtaskSnapshot } from "./taskDetailHelpers";
+import { notificationPreferenceIssue } from "../src/lib/validation/notification-preferences";
 
 const minute = 60_000;
 const owner = async (ctx: QueryCtx) => (await ctx.auth.getUserIdentity())?.tokenIdentifier;
@@ -47,14 +48,8 @@ export const savePreferences = mutation({
   args: { preferences: notificationPreferences }, returns: v.null(),
   handler: async (ctx, { preferences: value }) => {
     const ownerId = await requireOwner(ctx);
-    validateZone(value.timezone);
-    const validInts = (a: number[], min: number, max: number, length: number) =>
-      a.length <= length && new Set(a).size === a.length && a.every(x => Number.isInteger(x) && x >= min && x <= max);
-    if (![value.briefingTime, value.quietStart, value.quietEnd].every(x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)) ||
-      !validInts(value.briefingDays, 0, 6, 7) || !validInts(value.quietDays, 0, 6, 7) ||
-      !validInts(value.upcomingMinutes, 1, 1440, 8) || !validInts(value.deadlineMinutes, 1, 10080, 8)) {
-      throw new ConvexError("Check the reminder timing and selected days.");
-    }
+    const issue = notificationPreferenceIssue(value);
+    if (issue) throw new ConvexError(issue);
     const row = await account(ctx, ownerId);
     if (row) await ctx.db.patch(row._id, { preferences: value });
     else await ctx.db.insert("notificationAccounts", { ownerId, preferences: value });
@@ -179,6 +174,15 @@ export const pushDevices = query({
 export const pushReady = query({
   args: {}, returns: v.boolean(),
   handler: async ctx => Boolean(await owner(ctx)) && isPushConfigured(),
+});
+/** TEMPO-008 — Settings readiness; test-push readiness is intentionally separate. */
+export const reminderStatus = query({
+  args: {}, returns: v.object({ enabled: v.boolean(), initialized: v.boolean() }),
+  handler: async ctx => {
+    const ownerId = await requireOwner(ctx);
+    const row = await account(ctx, ownerId);
+    return { enabled: backgroundJobsEnabled(), initialized: row?.notificationScheduleVersion === 1 };
+  },
 });
 export const sendTestPush = mutation({
   args: { endpoint: v.string(), requestId: v.string() },

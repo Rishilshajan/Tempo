@@ -184,7 +184,7 @@ export function TodaySurface(input: Parameters<typeof useTodaySurface>[0]) {
                   className="flex flex-wrap gap-2"
                 >
                   <Button
-                    size="sm"
+                    size="default"
                     variant={
                       settingsSection === "domains" ? "default" : "outline"
                     }
@@ -194,7 +194,7 @@ export function TodaySurface(input: Parameters<typeof useTodaySurface>[0]) {
                     Domains
                   </Button>
                   <Button
-                    size="sm"
+                    size="default"
                     variant={
                       settingsSection === "notifications"
                         ? "default"

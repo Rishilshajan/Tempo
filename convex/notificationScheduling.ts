@@ -1,4 +1,4 @@
-// Event-driven reminder wakes. The hourly cron repairs due jobs, not task scans.
+// Event-driven reminder wakes. The 30-minute cron repairs due jobs, not task scans.
 import { makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
 import { internalMutation, type MutationCtx } from "./_generated/server";
@@ -152,7 +152,7 @@ export const bootstrapOwners = internalMutation({
   args: { force: v.optional(v.boolean()), cursor: v.optional(v.string()) }, returns: v.null(),
   handler: async (ctx, { force, cursor }) => {
     if (!backgroundJobsEnabled()) return null;
-    // Explicit opt-in recovery after re-enabling a deployment. Normal hourly
+    // Explicit opt-in recovery after re-enabling a deployment. Normal 30-minute
     // recovery never scans initialized owners or all tasks again.
     if (force) {
       const page = await ctx.db.query("notificationAccounts").paginate({ cursor: cursor ?? null, numItems: 20 });

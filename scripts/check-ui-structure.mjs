@@ -52,4 +52,10 @@ for (const file of [
   assert.doesNotMatch(source, /\b(?:useState|useEffect|useRef|useId|useQuery|usePaginatedQuery|useMutation)\s*\(/, `${file} must delegate state/data to its hook`);
   assert.doesNotMatch(source, /\b(?:z|v)\.object\s*\(/, `${file} must reuse shared validation`);
 }
-console.log(`PASS: ${files.length} frontend source files are below 500 lines; Today, My Tasks and Task Details preserve their data/action owners.`);
+for (const file of ["notifications/notification-settings.tsx", "notifications/push-delivery.tsx", "domains/domain-settings.tsx"]) {
+  const source = await readFile(path.join("src/components", file), "utf8");
+  assert.match(source, /TEMPO-008/, `${file} must identify Settings ownership`);
+  assert.doesNotMatch(source, /\b(?:useState|useEffect|useRef|useQuery|usePaginatedQuery|useMutation)\s*\(/, `${file} must delegate state/data to its hook`);
+  assert.match(source, /components\/ui\/button/, `${file} must reuse the global Button`);
+}
+console.log(`PASS: ${files.length} frontend source files are below 500 lines; Today, My Tasks, Task Details and Settings preserve their data/action owners.`);

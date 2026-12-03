@@ -140,7 +140,7 @@ function ConnectedToday({
   const hasAnyTasks = useQuery(api.tasks.hasAny, isAuthenticated ? {} : "skip");
   const taskQuery = usePaginatedQuery(
     api.tasks.list,
-    isAuthenticated && selection.view !== "today"
+    isAuthenticated && (selection.view === "all" || selection.view === "domain")
       ? { view: "all", today }
       : "skip",
     { initialNumItems: 30 },
@@ -148,7 +148,7 @@ function ConnectedToday({
 
   const { status: taskStatus, loadMore: loadNextTasks } = taskQuery;
   useEffect(() => {
-    if (selection.view !== "today" && taskStatus === "CanLoadMore")
+    if ((selection.view === "all" || selection.view === "domain") && taskStatus === "CanLoadMore")
       loadNextTasks(60);
   }, [selection.view, taskStatus, loadNextTasks]);
 
