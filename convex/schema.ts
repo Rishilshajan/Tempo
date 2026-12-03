@@ -11,6 +11,17 @@ import {
 } from "./taskDetailFields";
 
 export default defineSchema({
+  // TEMPO-009: minimal metadata only; never store prompts, transcripts or model replies here.
+  aiUsageState: defineTable({
+    key: v.string(), day: v.string(), count: v.number(),
+    activeRequest: v.optional(v.id("aiRequests")), activeUntil: v.optional(v.number()),
+  }).index("by_key", ["key"]),
+  aiRequests: defineTable({
+    ownerId: v.string(), requestId: v.string(), model: v.string(),
+    status: v.union(v.literal("pending"), v.literal("succeeded"), v.literal("failed")),
+    inputTokens: v.optional(v.number()), outputTokens: v.optional(v.number()),
+    errorCode: v.optional(v.string()), expiresAt: v.number(),
+  }).index("by_ownerId_and_requestId", ["ownerId", "requestId"]),
   notificationAccounts: defineTable({
     ownerId: v.string(),
     preferences: notificationPreferences,

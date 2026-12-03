@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 // scripts against a live deployment from CI.
 const checks = [
   "check-typescript-any",
+  "check-ai-foundation",
   "check-ui-structure",
   "check-deployment-target",
   "check-clerk-config", "check-domain-validation", "check-domain-settings", "check-settings",

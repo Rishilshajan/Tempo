@@ -8,6 +8,12 @@
  * @module
  */
 
+import type * as ai_assistant from "../ai/assistant.js";
+import type * as ai_config from "../ai/config.js";
+import type * as ai_contracts from "../ai/contracts.js";
+import type * as ai_provider from "../ai/provider.js";
+import type * as ai_status from "../ai/status.js";
+import type * as ai_usage from "../ai/usage.js";
 import type * as crons from "../crons.js";
 import type * as dashboard from "../dashboard.js";
 import type * as domainFields from "../domainFields.js";
@@ -37,6 +43,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "ai/assistant": typeof ai_assistant;
+  "ai/config": typeof ai_config;
+  "ai/contracts": typeof ai_contracts;
+  "ai/provider": typeof ai_provider;
+  "ai/status": typeof ai_status;
+  "ai/usage": typeof ai_usage;
   crons: typeof crons;
   dashboard: typeof dashboard;
   domainFields: typeof domainFields;
@@ -86,4 +98,7 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  agent: import("@convex-dev/agent/_generated/component.js").ComponentApi<"agent">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+};
