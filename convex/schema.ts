@@ -148,6 +148,7 @@ export default defineSchema({
       "schedule.endAt",
     ])
     .index("by_ownerId_and_workDate", ["ownerId", "workDate"])
+    .index("by_ownerId_and_schedule_type_and_schedule_dueDate", ["ownerId", "schedule.type", "schedule.dueDate"])
     .searchIndex("search_title", { searchField: "title", filterFields: ["ownerId", "recurrenceCancelled"] }),
   domains: defineTable({
     ...domainFields,

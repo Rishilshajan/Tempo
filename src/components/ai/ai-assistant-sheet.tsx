@@ -9,6 +9,8 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTi
 import { AI_INPUT_LIMIT } from "@/lib/validation/ai";
 import { useAiAssistant } from "./hooks/use-ai-assistant";
 import { useAiAvailability, useAiIdentity, type AiAvailability } from "./hooks/use-ai-availability";
+import { AiProposalPreview } from "./ai-proposal-preview";
+import type { Id } from "../../../convex/_generated/dataModel";
 
 /** TEMPO-009-F48 — Contains availability query errors without unmounting composer/transcript state. */
 class AvailabilityBoundary extends Component<{ onFailure: () => void; children: ReactNode }, { failed: boolean }> {
@@ -27,14 +29,14 @@ function AvailabilitySubscription({ open, authenticated, onChange }: {
 }
 
 /** TEMPO-009-F50 — Sheet mounts a fresh session on identity changes; presentation never directly calls backend functions. */
-function AssistantSession({ userId, inputId, open, onOpenChange }: { userId: string | null | undefined; inputId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+function AssistantSession({ userId, inputId, open, onOpenChange, onOpenTask }: { userId: string | null | undefined; inputId: string; open: boolean; onOpenChange: (open: boolean) => void; onOpenTask: (id: Id<"tasks">) => void }) {
   const model = useAiAssistant(userId, inputId, open);
   return <Sheet open={open} onOpenChange={onOpenChange}>
     <SheetContent showCloseButton={false} initialFocus={() => document.getElementById(inputId)}
       className="!inset-y-0 !h-dvh !w-full !max-w-none gap-0 bg-card lg:!w-[520px] lg:!max-w-[calc(100vw-2rem)]">
       <SheetHeader className="relative shrink-0 border-b border-border px-5 py-4 pr-16">
         <SheetTitle className="flex items-center gap-2.5 text-base font-semibold"><TempoAiIcon className="size-5 text-primary" aria-hidden="true" />Tempo AI</SheetTitle>
-        <SheetDescription className="sr-only">Text assistant. Task actions and voice input are not connected yet.</SheetDescription>
+        <SheetDescription className="sr-only">Ask about your workspace or prepare a task draft. Drafts are not saved. Voice input is not connected yet.</SheetDescription>
         <SheetClose render={<Button variant="ghost" size="icon" className="absolute right-4 top-3 rounded-full" aria-label="Close Tempo AI" />}><X className="size-4" aria-hidden="true" /></SheetClose>
       </SheetHeader>
     <AvailabilityBoundary key={`${open}:${model.queryEpoch}`} onFailure={model.availabilityFailed}>
@@ -45,21 +47,24 @@ function AssistantSession({ userId, inputId, open, onOpenChange }: { userId: str
         {model.messages.length === 0 ? <div className="flex flex-1 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
           <span className="mb-1 flex size-12 items-center justify-center rounded-2xl bg-secondary text-primary"><TempoAiIcon className="size-6" aria-hidden="true" /></span>
           <h3 className="text-xl font-semibold tracking-tight">How can I help?</h3>
-          <p className="max-w-xs text-sm leading-6 text-muted-foreground">Type a message or paste your notes below.</p>
+          <p className="max-w-xs text-sm leading-6 text-muted-foreground">Ask about your tasks, or paste notes to prepare a task draft.</p>
         </div> : model.messages.map(message => <article key={message.id} aria-label={message.role === "user" ? "Your message" : "Tempo AI reply"}
-          className={`flex shrink-0 ${message.role === "user" ? "justify-end pl-8" : "items-start gap-3"}`}>
+          className={`shrink-0 ${message.role === "user" ? "flex justify-end pl-8" : "grid grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2"}`}>
           {message.role === "assistant" && <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"><TempoAiIcon className="size-4" aria-hidden="true" /></span>}
           <div className={message.role === "user" ? "max-w-[90%] rounded-2xl rounded-br-md bg-muted px-4 py-2.5" : "min-w-0 flex-1 pt-0.5"}>
             <span className="sr-only">{message.role === "user" ? "You" : "Tempo AI"}</span>
-            <p className="whitespace-pre-wrap text-sm leading-6">{message.text}</p>
+            <p className="whitespace-pre-wrap text-sm leading-6">{message.role === "assistant" ? message.text.replace(/[—–]/g, "-") : message.text}</p>
+            {message.references?.length ? <div className="mt-2 flex flex-wrap gap-2" aria-label="Related tasks">{message.references.map(reference => <Button key={reference.taskId} type="button" variant="outline" size="sm" className="h-auto min-h-8 max-w-full whitespace-normal text-left" onClick={() => { onOpenChange(false); onOpenTask(reference.taskId); }}>{reference.title}</Button>)}</div> : null}
+            {message.discarded && <p className="mt-2 text-xs text-muted-foreground">Draft discarded. No task was saved.</p>}
           </div>
+          {message.proposal && <div className="col-span-2 min-w-0"><AiProposalPreview proposal={message.proposal} active={model.activeProposalId === message.id} onDiscard={() => model.discardProposal(message.id)} onClarify={model.clarifyDraft} /></div>}
         </article>)}
         {model.busy && <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
           {model.waiting && <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           <span>{model.waiting ? model.workingPhrase : "Stopped waiting. The request may still finish and count toward usage."}</span>
         </div>}
       </div>
-      <form onSubmit={event => void model.submit(event)} className="shrink-0 space-y-3 bg-card px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+      <form onSubmit={event => void model.submit(event)} className="shrink-0 space-y-3 bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
         {model.connectionMessage && <div role="status" className="flex items-start justify-between gap-2 rounded-lg bg-muted p-3 text-xs leading-5 text-muted-foreground">
           <span>{model.connectionMessage}</span>{model.availability === null && <Button type="button" variant="outline" size="sm" onClick={model.reconnect}>Reconnect</Button>}
         </div>}
@@ -84,7 +89,7 @@ function AssistantSession({ userId, inputId, open, onOpenChange }: { userId: str
           </div>
         </div>
         <p id={`${inputId}-hint`} className="sr-only">Up to 8,000 characters. Enter to send. Shift and Enter for a new line. Conversations stay in this session.</p>
-        <p className="text-center text-[11px] leading-4 text-muted-foreground">AI can make mistakes. Task actions aren’t connected yet.</p>
+        <p className="text-center text-[11px] leading-4 text-muted-foreground">AI can make mistakes. Drafts are not saved to your tasks.</p>
       </form>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{model.announcement}</p>
     </div>
@@ -93,7 +98,7 @@ function AssistantSession({ userId, inputId, open, onOpenChange }: { userId: str
 }
 
 /** TEMPO-009-F51 — Header/mobile actions open the shared modal Sheet, preserving underlying workspace state. */
-export function AiAssistantSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function AiAssistantSheet({ open, onOpenChange, onOpenTask }: { open: boolean; onOpenChange: (open: boolean) => void; onOpenTask: (id: Id<"tasks">) => void }) {
   const identity = useAiIdentity();
-  return <AssistantSession key={identity.accountKey} userId={identity.userId} inputId={identity.inputId} open={open} onOpenChange={onOpenChange} />;
+  return <AssistantSession key={identity.accountKey} userId={identity.userId} inputId={identity.inputId} open={open} onOpenChange={onOpenChange} onOpenTask={onOpenTask} />;
 }

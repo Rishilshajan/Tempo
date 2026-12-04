@@ -4,6 +4,8 @@ import { taskInputFields, subtaskInput } from "../taskFields";
 export const proposalReview = v.object({
   proposalId: v.id("aiProposals"), kind: v.union(v.literal("create"), v.literal("edit")),
   values: v.object({ ...taskInputFields, subtasks: v.array(subtaskInput), requestId: v.string() }),
+  originalValues: v.optional(v.object({ ...taskInputFields, subtasks: v.array(subtaskInput), requestId: v.string() })),
+  originalDomainLabel: v.optional(v.string()),
   taskId: v.optional(v.id("tasks")), editScope: v.optional(v.union(v.literal("this"), v.literal("future"))),
   stepKeys: v.array(v.string()), expectedStepIds: v.array(v.string()),
   domainLabel: v.string(), changedFields: v.array(v.string()), expiresAt: v.number(),

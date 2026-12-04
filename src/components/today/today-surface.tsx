@@ -327,7 +327,7 @@ export function TodaySurface(input: Parameters<typeof useTodaySurface>[0]) {
           );
         })}
       </nav>
-      <AiAssistantSheet open={aiOpen} onOpenChange={setAiOpen} />
+      <AiAssistantSheet open={aiOpen} onOpenChange={setAiOpen} onOpenTask={setDetailId} />
       <CreateTaskSheet
         open={taskSheetOpen}
         onOpenChange={setTaskSheetOpen}

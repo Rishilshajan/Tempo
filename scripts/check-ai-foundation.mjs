@@ -83,7 +83,7 @@ const adapterBuild = await build({ entryPoints: ["convex/ai/provider.ts"], bundl
     b.onResolve({ filter: /^(@convex-dev\/agent|@ai-sdk\/google)$/ }, args => ({ path: args.path, namespace: "sdk" }));
     b.onLoad({ filter: /.*/, namespace: "sdk" }, args => ({ loader: "js", contents: args.path === "@convex-dev/agent" ? `
       export class Agent { constructor(component,options){globalThis.aiAdapterOptions=options;}
-        async generateObject(ctx,scope,args,options){globalThis.aiAdapterCall={scope,args,options};return {object:globalThis.aiAdapterResponse,usage:{inputTokens:4,outputTokens:2}};}}
+        async generateObject(ctx,scope,args,options){globalThis.aiAdapterCall={scope,args,options};return {object:Array.isArray(globalThis.aiAdapterResponse)?globalThis.aiAdapterResponse.shift():globalThis.aiAdapterResponse,usage:{inputTokens:4,outputTokens:2}};}}
     ` : `export const createGoogleGenerativeAI=()=>model=>({model});` }));
   } }],
 });
@@ -98,21 +98,25 @@ try {
   try {
     globalThis.AI_SDK_LOG_WARNINGS = false;
     let httpCalls = 0;
+    const responses = [
+      { intent: "read", message: "", query: { mode: "none", title: null, date: null } },
+      { kind: "answer", message: "Connection ready.", referencedTaskIds: [], proposalJson: null },
+    ];
     globalThis.fetch = async (url, init) => {
       httpCalls++;
       assert.ok(String(url).startsWith("https://generativelanguage.googleapis.com/"));
       assert.ok(!init.body.includes("owner-a"), "internal ownership is not included in model prompts");
-      return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify({ kind: "answer", message: "Connection ready." }) }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 8, totalTokenCount: 13 } }), { status: 200, headers: { "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify(responses.shift()) }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 8, totalTokenCount: 13 } }), { status: 200, headers: { "Content-Type": "application/json" } });
     };
-    const reply = await realAdapter.generateFoundationReply(context(), "fake-key-only", "gemini-3.5-flash-lite", "Synthetic test.");
+    const reply = await realAdapter.generateFoundationReply({ ...context(), runQuery: async () => ({ domains: [], tasks: [], truncated: false, descriptionTruncated: false }) }, "fake-key-only", "gemini-3.5-flash-lite", "Synthetic test.");
     assert.equal(reply.response.message, "Connection ready.");
-    assert.equal(reply.inputTokens, 5); assert.equal(reply.outputTokens, 8);
-    assert.equal(httpCalls, 1);
+    assert.equal(reply.inputTokens, 10); assert.equal(reply.outputTokens, 16);
+    assert.equal(httpCalls, 2);
   } finally { globalThis.fetch = originalFetch; globalThis.AI_SDK_LOG_WARNINGS = originalWarnings; }
-  globalThis.aiAdapterResponse = { kind: "clarification", message: "Which task?" };
+  globalThis.aiAdapterResponse = { intent: "clarification", message: "Which task?", query: { mode: "none", title: null, date: null } };
   assert.equal((await adapter.exports.generateFoundationReply(context(), "fake", "gemini-3.5-flash-lite", "synthetic")).response.kind, "clarification");
   assert.equal(globalThis.aiAdapterCall.args.maxRetries, 0);
-  assert.equal(globalThis.aiAdapterCall.args.maxOutputTokens, 1024);
+  assert.equal(globalThis.aiAdapterCall.args.maxOutputTokens, 512);
   assert.ok(globalThis.aiAdapterCall.args.abortSignal instanceof AbortSignal);
   assert.equal(globalThis.aiAdapterCall.options.storageOptions.saveMessages, "none");
   assert.equal(globalThis.aiAdapterOptions.tools, undefined);
@@ -148,7 +152,7 @@ try {
   assert.equal((await request(context(), first)).code, "DUPLICATE");
   assert.equal(globalThis.aiTestProvider.calls, 1);
   assert.equal((await request(context("owner-b"))).code, "RATE_LIMITED");
-  assert.equal(state("project").count, 1);
+  assert.equal(state("project").count, 2);
   assert.equal(state("user:owner-a").activeRequest, undefined);
   const serialized = JSON.stringify([...rows.values()]);
   assert.ok(!serialized.includes(first.text)); assert.ok(!serialized.includes("Foundation ready"));
@@ -181,7 +185,7 @@ try {
   assert.equal((await request(context())).code, "RATE_LIMITED");
   assert.deepEqual(rows.get(limiterBefore._id), limiterBefore);
   now += 60_000;
-  state("project").count = 400;
+  state("project").count = 399;
   assert.equal((await request(context())).code, "RATE_LIMITED");
   state("project").count = 4; state("user:owner-a").count = 100;
   assert.equal((await request(context())).code, "RATE_LIMITED");
@@ -191,7 +195,7 @@ try {
   now = RealDate.parse("2026-12-04T08:00:00Z");
   const parallel = await Promise.all([request(context()), request(context())]);
   assert.equal(parallel.filter(r => r.ok).length, 1);
-  assert.equal(state("project").count, 1);
+  assert.equal(state("project").count, 2);
   for (const code of ["TIMEOUT", "INVALID_RESPONSE", "DISABLED", "NOT_CONFIGURED"]) assert.equal(assistant.safeFailure(new ConvexError({ code })).code, code);
   assert.equal(assistant.safeFailure(Object.assign(new Error(), { name: "TimeoutError" })).code, "TIMEOUT");
   assert.equal(assistant.safeFailure(Object.assign(new Error(), { name: "AI_NoObjectGeneratedError" })).code, "INVALID_RESPONSE");

@@ -18,6 +18,7 @@ import type * as ai_proposals from "../ai/proposals.js";
 import type * as ai_provider from "../ai/provider.js";
 import type * as ai_status from "../ai/status.js";
 import type * as ai_usage from "../ai/usage.js";
+import type * as ai_workspace from "../ai/workspace.js";
 import type * as crons from "../crons.js";
 import type * as dashboard from "../dashboard.js";
 import type * as domainFields from "../domainFields.js";
@@ -57,6 +58,7 @@ declare const fullApi: ApiFromModules<{
   "ai/provider": typeof ai_provider;
   "ai/status": typeof ai_status;
   "ai/usage": typeof ai_usage;
+  "ai/workspace": typeof ai_workspace;
   crons: typeof crons;
   dashboard: typeof dashboard;
   domainFields: typeof domainFields;

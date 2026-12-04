@@ -54,6 +54,7 @@ export function useAiAssistant(userId: string | null | undefined, inputId: strin
 
 
   const cooldown = Math.max(0, Math.ceil((retryUntil - clock) / 1000));
+  const activeProposalId = messages.findLast(message => message.proposal || message.discarded)?.id;
   const ready = Boolean(userId && isAuthenticated && isWebSocketConnected && availability?.enabled && availability.subject === userId);
   const connectionMessage = !userId || (!isAuthenticated && !isLoading) ? "Sign in to use Tempo AI." :
     !isWebSocketConnected ? "You’re offline. Your message is kept here until you reconnect." :
@@ -108,7 +109,8 @@ export function useAiAssistant(userId: string | null | undefined, inputId: strin
       const result = await requestAction(request);
       if (!mounted.current || generation.current !== token) return;
       if (!result.ok) {
-        const message = result.code === "DUPLICATE" ? "This request was already submitted. Its answer cannot be recovered here. You can send a new message if needed." : result.message;
+        const message = result.code === "DUPLICATE" ? "This request was already submitted. Its answer cannot be recovered here. You can send a new message if needed." :
+          result.code === "RATE_LIMITED" && result.retryAfterMs ? "Please wait before sending another message. Your input is kept here; use Send or Retry when the countdown ends." : result.message;
         setError(message); setAnnouncement("");
         setRetry(result.code === "DUPLICATE" ? null : { request, userText, mode: result.retryAfterMs ? "same" : "new" });
         if (result.retryAfterMs && Number.isFinite(result.retryAfterMs)) {
@@ -116,7 +118,7 @@ export function useAiAssistant(userId: string | null | undefined, inputId: strin
         }
         return;
       }
-      setMessages(previous => [...previous, { id: `${request.requestId}-reply`, role: "assistant" as const, text: result.response.message, clarification: result.response.kind === "clarification" }].slice(-20));
+      setMessages(previous => [...previous, { id: `${request.requestId}-reply`, role: "assistant" as const, text: result.response.message, clarification: result.response.kind === "clarification", proposal: result.response.proposal, references: result.response.references }].slice(-20));
       setAnnouncement(`Tempo AI: ${result.response.message}`);
       if (draftRef.current === userText) { draftRef.current = ""; setDraft(""); setSource("typed"); }
     } catch {
@@ -137,14 +139,24 @@ export function useAiAssistant(userId: string | null | undefined, inputId: strin
     event?.preventDefault();
     if (active.current || !ready || Date.now() < retryUntil) return;
     const text = draftRef.current;
-    const parsed = aiRequestSchema.safeParse({ requestId: crypto.randomUUID(), text: composeAiInstruction(text, messages), source });
-    if (!text.trim() || text.length > AI_INPUT_LIMIT || !parsed.success) { setError("Enter a message of 1–8,000 characters."); return; }
+    const parsed = aiRequestSchema.safeParse({ requestId: crypto.randomUUID(), text: composeAiInstruction(text, messages), source, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    if (!text.trim() || text.length > AI_INPUT_LIMIT || !parsed.success) { setError("Enter a message of 1-8,000 characters."); return; }
     await dispatch(parsed.data, text, true);
   }
   /** TEMPO-009-F44 — Only an explicit retry resends; uncertain transport retries reuse UUID to prevent duplicate generation. */
   async function retryLast() {
     if (!retry || draftRef.current !== retry.userText) return;
     await dispatch({ ...retry.request, requestId: retry.mode === "same" ? retry.request.requestId : crypto.randomUUID() }, retry.userText, false);
+  }
+  /** TEMPO-009-F72 — Draft-card discard removes local proposal context only; temporary server drafts expire automatically. */
+  function discardProposal(id: string) {
+    setMessages(previous => previous.map(message => message.id === id ? { ...message, proposal: undefined, discarded: true } : message));
+    setAnnouncement("Draft discarded. No task was saved.");
+  }
+  /** TEMPO-009-F73 — Clarification/revision controls prefill editable input without auto-submitting or approving. */
+  function clarifyDraft(text: string) {
+    updateDraft(text); setSource("typed");
+    document.getElementById(inputId)?.focus();
   }
   /** TEMPO-009-F45 — Stop waiting hides late output but keeps the in-flight lock until completion/timeout. */
   function stopWaiting() {
@@ -163,5 +175,5 @@ export function useAiAssistant(userId: string | null | undefined, inputId: strin
   return { availability, setAvailability, availabilityFailed, queryEpoch, reconnect, isAuthenticated,
     inputId, draft, updateDraft, markPasted, workingPhrase, messages, resultRef, busy, waiting, ready, connectionMessage,
     error, announcement, cooldown, submit, retryLast, canRetry: !!retry && retry.userText === draft && !busy && ready && cooldown === 0,
-    stopWaiting, onKeyDown, canSend: ready && !busy && cooldown === 0 && !!draft.trim() && draft.length <= AI_INPUT_LIMIT };
+    activeProposalId, discardProposal, clarifyDraft, stopWaiting, onKeyDown, canSend: ready && !busy && cooldown === 0 && !!draft.trim() && draft.length <= AI_INPUT_LIMIT };
 }

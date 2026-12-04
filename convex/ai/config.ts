@@ -3,7 +3,9 @@ export const AI_MODEL = "gemini-3.5-flash-lite";
 export const AI_TIMEOUT_MS = 20_000;
 export const AI_LEASE_MS = 45_000;
 export const AI_RETENTION_MS = 7 * 24 * 60 * 60_000;
-export const AI_MAX_OUTPUT_TOKENS = 1024;
+export const AI_PLANNER_OUTPUT_TOKENS = 512;
+export const AI_RESPONSE_OUTPUT_TOKENS = 4096;
+export const AI_PROMPT_BYTE_LIMIT = 28_000;
 
 /** TEMPO-009-F14 — Limits are server-configured and bounded below the verified provider allowance. */
 function limitValue(name: string, fallback: number, maximum: number) {

@@ -115,6 +115,7 @@ try {
   m.updateDraft("Retry instruction"); m = render(); await m.submit(); m = render();
   const limitedId = fixture.calls.at(-1).requestId;
   assert.equal(m.cooldown, 1); assert.equal(m.canSend, false); assert.equal(m.draft, "Retry instruction");
+  assert.match(m.error, /Please wait before sending/);
   now += 1100; for (const timer of [...timers.values()]) if (timer.interval) timer.fn();
   m = render(); fixture.action = async () => success("Retry answer"); await m.retryLast(); m = render();
   assert.equal(fixture.calls.at(-1).requestId, limitedId, "quota retry reuses unaccepted ID");
@@ -158,6 +159,33 @@ try {
   let imageBlocked = false;
   m.markPasted({ clipboardData: { items: [{ kind: "file" }] }, preventDefault() { imageBlocked = true; } });
   m = render(); assert.equal(imageBlocked, true); assert.match(m.error, /not supported yet/);
+  const proposal = { kind: "review", review: { proposalId: "proposal-user-b", kind: "create", values: { title: "Client proposal" }, reviewRequired: true, executable: false } };
+  const references = [{ taskId: "owned-task", title: "Owned task" }];
+  fixture.action = async () => ({ ok: true, response: { kind: "answer", message: "Draft ready for review.", proposal, references } });
+  m.updateDraft("Prepare a client proposal"); m = render(); await m.submit(); m = render();
+  assert.deepEqual(m.messages.at(-1).proposal, proposal); assert.deepEqual(m.messages.at(-1).references, references);
+  assert.equal(fixture.calls.at(-1).timezone, Intl.DateTimeFormat().resolvedOptions().timeZone);
+  assert.match(composeAiInstruction("Make it high priority", m.messages), /Client proposal/);
+  assert.match(composeAiInstruction("Make it high priority", m.messages), /unsaved draft/);
+  const beforeClarify = fixture.calls.length;
+  m.clarifyDraft("Change the draft priority"); m = render();
+  assert.equal(m.draft, "Change the draft priority"); assert.equal(fixture.calls.length, beforeClarify);
+  m.discardProposal(m.messages.at(-1).id); m = render();
+  assert.equal(m.messages.at(-1).proposal, undefined); assert.equal(m.messages.at(-1).discarded, true);
+  assert.doesNotMatch(composeAiInstruction("new task", m.messages), /Client proposal/);
+  assert.equal(fixture.calls.length, beforeClarify, "discard never calls task/backend actions");
+  const older = { id: "older", role: "assistant", text: "Older draft", proposal };
+  const discarded = { id: "latest", role: "assistant", text: "Latest draft", discarded: true };
+  assert.match(composeAiInstruction("Revise", [older, discarded]), /Previous draft discarded/);
+  assert.doesNotMatch(composeAiInstruction("Revise", [older, discarded]), /Client proposal/);
+  const history = [
+    { id: "1", role: "user", text: "Create a launch task" },
+    { id: "2", role: "assistant", text: "Which domain?" },
+    { id: "3", role: "user", text: "Product" },
+    { id: "4", role: "assistant", text: "Which date?" },
+  ];
+  assert.match(composeAiInstruction("Tomorrow", history), /Create a launch task/);
+  assert.match(composeAiInstruction("new", [{ id: "large", role: "user", text: "x".repeat(8000) }]), /Context incomplete/);
   reset();
 
   const reported = [];
@@ -178,6 +206,9 @@ try {
   assert.doesNotMatch(sheet, /pasteFromClipboard|Stop waiting/);
   assert.match(sheet, /border-b border-border/);
   assert.match(sheet, /model.workingPhrase/);
+  assert.match(sheet, /AiProposalPreview/); assert.match(sheet, /onOpenTask\(reference.taskId\)/);
+  const preview = await readFile("src/components/ai/ai-proposal-preview.tsx", "utf8");
+  assert.match(preview, /Draft - not saved/); assert.doesNotMatch(preview, /useMutation|useAction|onSave|onConfirm/);
   console.log("PASS: AI UI session isolation, double-send guards, bounded follow-up context, draft retention, quota/uncertain retries, local stop/timeout, late-response suppression, query gating and mobile placement.");
 } finally {
   reset(); Object.assign(globalThis, realTimers); Date.now = realNow;

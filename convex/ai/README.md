@@ -1,9 +1,6 @@
-# TEMPO-009 — AI foundations (Phases 1–2)
+# TEMPO-009 — Workspace assistant (Phases 1–4)
 
-This is the backend foundation with user-scoped proposal validation, not a released assistant UI. No model-facing task/domain tools,
-task writes, microphone capture, spoken replies, conversation history or briefings
-are implemented here. Typed, pasted and future voice transcripts share one text
-contract. Future writes must use existing forms, validation and explicit review.
+The assistant supports typed/pasted instructions, bounded owner-only workspace lookup, and validated task proposals. The chat UI presents drafts for inspection, not saving. Task writes, microphone capture, spoken replies, persisted conversation history and briefings remain future work. Future writes must use existing forms, validation and explicit confirmation.
 
 ## Ownership and flow
 
@@ -11,8 +8,8 @@ contract. Future writes must use existing forms, validation and explicit review.
 - `config.ts`: backend-only switch, approved model and bounded quota settings.
 - `status.ts`: authenticated, reactive availability query with no secret fields.
 - `assistant.ts`: Node action authenticates, validates, reserves, calls and finishes.
-- `provider.ts`: one Gemini call through Convex Agent, structured output, no tools,
-  no thread/history writes, no automatic retries, 20-second abort, 1,024 output tokens.
+- `provider.ts`: at most two structured Agent/Gemini calls (512 planner + 4096 response output tokens), one shared 20-second abort, no automatic retries/history writes.
+- `workspace.ts`: internal authenticated owner-only indexed lookup; up to8 tasks/50 domains, normalized subtasks, partial-context disclosure.
 - `usage.ts`: transactional Rate Limiter component, Pacific-day counters,
   owner/request deduplication, 45-second active-request lease and crash recovery.
 - `contracts.ts`: Convex argument/result validators.
@@ -20,7 +17,7 @@ contract. Future writes must use existing forms, validation and explicit review.
   future conversation persistence; do not add a parallel custom message table.
 
 `ai/status:availability` and `ai/assistant:request` require authentication. Request
-arguments are `{ requestId: UUID, text: string, source: "typed"|"pasted"|"voice" }`.
+arguments are `{ requestId: UUID, text: string, source: "typed"|"pasted"|"voice", timezone?: IANA }`. Timezone is a validated client hint; server time anchors relative dates.
 No owner ID, model, prompt instructions, tools or API key can be supplied by clients.
 Only `answer` and `clarification` outputs exist in Phase 1. Render messages as text,
 never executable markup. Caller retains input on failure and explicitly retries
@@ -48,8 +45,8 @@ by Phase 1. The API key does not reveal billing tier; no paid-provider fallback 
 automatic model upgrade exists. Calls elsewhere in the Google project consume
 the same provider allowance and are outside these counters.
 
-Requests use capacity-one token buckets to avoid bursts; each owner also has a
-5/minute limit and 100/Pacific-day ceiling. Each admitted model call reserves a
+The project provider-start bucket has capacity two and reserves two slots per message; the owner bucket has capacity one. Each owner also has a
+5-message/minute limit and 100-message/Pacific-day ceiling. Each admitted roundtrip reserves a
 conservative 40000-token allowance, including system/schema/input/output overhead.
 The token bucket capacity is at least 40000, so low refill settings can accept one
 request then require a longer wait. Tokens refill continuously, not at wall-clock
@@ -143,3 +140,15 @@ preserving merges), `proposals.ts` (review lifecycle). No changes to Phase 1 mod
 output or model-facing tools were made. UI, extraction and voice capture remain
 later phases. Run `node scripts/check-ai-proposals.mjs` for the multi-user, strict
 validation, retry, preservation, stale-data and expiry regression checks.
+
+## Phase 4: scoped lookup and review-only drafts
+
+The planner classifies requests; unrelated questions receive a Tempo redirect. Help/greetings need no workspace read. Applicable requests select owner-filtered title, working-date, flexible-deadline or recent-task indexes. Lookup returns bounded parent-task snapshots and their normalized subtasks. Flexible deadline selection is not a fixed-calendar overlap search; subtask-only cross-workspace date searches require a named parent task rather than scanning other users' subtasks.
+
+The second model result is structured and untrusted. Reference links are filtered against retrieved tasks. Create/edit intent without a validated proposal cannot return a success claim. Ambiguous duplicate titles require selection. Extracted proposals use existing prepare/inspect ownership, task/date validation, merge-preservation, snapshot and expiry checks. No confirm/apply endpoint was added. Edit reviews include original values/domain for before/after presentation.
+
+Quota accounting reserves two project provider-start slots and two project daily slots for each admitted chat roundtrip (including one-call outcomes; no refund). Configured project10 starts/min and400 starts/day therefore admit at most5 two-call roundtrips/min and200/day; per-user5 roundtrips/min and100/day remain additional caps. Development2 starts/min and20/day are at most1 roundtrip/min and10/day; the existing10000 token refill/min with40000 reservation can still impose a longer cooldown. These are application safeguards, not a promise of provider availability. Both calls' prompt/instruction/schema UTF-8 budgets are bounded to28000 bytes total, leaving reservation headroom for capped outputs and SDK framing.
+
+Chat retains only bounded session-local history. Clarification choices/request changes prefill input; never auto-submit or authorize writes. Review labels drafts not saved, shows before/after, edit scope and expiry, and offers discard. Earlier draft controls cannot revise a newer draft; discarded drafts do not resurrect earlier context. Large omitted context requires clarification rather than guessing.
+
+Offline tests: check-ai-foundation, check-ai-proposals, check-ai-interface, check-ai-preview, check-ai-workspace-review and check-ai-workspace-lookup. Semantic scope/grounding still depends partly on model behavior; server ownership and absence of task-write APIs are hard boundaries. Production activation is separate.

@@ -25,18 +25,22 @@ async function reviewProposal(ctx: MutationCtx, ownerId: string, row: Doc<"aiPro
   if (domain && "kind" in domain) return domain;
   if (fingerprint(domain) !== row.domainBaseline) return clarify("domain", "The domain changed. Prepare a new proposal.");
   let original;
+  let originalDomainLabel: string | undefined;
   if (row.kind === "edit") {
     const task = row.taskId ? await ctx.db.get(row.taskId) : null;
     if (!task || task.ownerId !== ownerId || task.recurrenceCancelled) return clarify("target", "Choose an available task.");
     const snapshot = await taskSnapshot(ctx, task, row.editScope ?? "this");
     if (snapshot.baseline !== row.baseline) return clarify("changes", "The task, subtasks or repeat series changed. Prepare a new proposal to preserve those edits.");
-    original = taskFormValues(task, snapshot.steps, row.requestId);
+    original = { ...taskFormValues(task, snapshot.steps, row.requestId), domainId: task.domainId };
+    const priorDomain = task.domainId ? await ctx.db.get(task.domainId) : null;
+    originalDomainLabel = priorDomain?.ownerId === ownerId ? priorDomain.name : "Uncategorized";
   }
   const schema = original ? editTaskSchema(original, row.stepKeys, row.expectedStepIds, row.editScope !== "future" && !!original.recurrence) : createTaskSchema;
   const checked = schema.safeParse(row.values);
   if (!checked.success) return validationIssues(checked.error.issues);
   return { kind: "review", review: {
     proposalId: row._id, kind: row.kind, values: { ...checked.data, domainId: row.values.domainId },
+    ...(original ? { originalValues: original, originalDomainLabel } : {}),
     ...(row.taskId ? { taskId: row.taskId } : {}), ...(row.editScope ? { editScope: row.editScope } : {}),
     stepKeys: row.stepKeys, expectedStepIds: row.expectedStepIds,
     domainLabel: domain?.name ?? "Uncategorized", changedFields: row.changedFields, expiresAt: row.expiresAt,

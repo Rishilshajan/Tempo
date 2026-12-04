@@ -1,7 +1,10 @@
 /** TEMPO-009 — Convex wire validators complement the shared semantic Zod schemas. */
 import { v } from "convex/values";
+import { proposalResult } from "./proposalContracts";
 export const responseValue = v.object({
   kind: v.union(v.literal("answer"), v.literal("clarification")), message: v.string(),
+  proposal: v.optional(proposalResult),
+  references: v.optional(v.array(v.object({ taskId: v.id("tasks"), title: v.string() }))),
 });
 export const errorCode = v.union(
   v.literal("DISABLED"), v.literal("NOT_CONFIGURED"), v.literal("INVALID_INPUT"),

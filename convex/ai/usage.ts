@@ -9,8 +9,8 @@ import { errorCode } from "./contracts";
 /** TEMPO-009-F15 — Each reservation reads current per-deployment caps; development can reserve less shared quota. */
 function createLimiter(config: ReturnType<typeof aiConfig>) {
   return new RateLimiter(components.rateLimiter, {
-  // Capacity 1 spaces provider starts >=6 seconds apart; no minute-boundary burst.
-  projectRequests: { kind: "token bucket", rate: config.requestsPerMinute, period: MINUTE, capacity: 1 },
+  // One roundtrip reserves two provider starts; no unused-slot refund or retry burst.
+  projectRequests: { kind: "token bucket", rate: config.requestsPerMinute, period: MINUTE, capacity: 2 },
   userRequests: { kind: "token bucket", rate: 5, period: MINUTE, capacity: 1 },
   // Reserve a conservative worst-case token budget, never credit failed calls.
   projectTokens: { kind: "token bucket", rate: config.tokensPerMinute, period: MINUTE, capacity: Math.max(40_000, config.tokensPerMinute) },
@@ -45,10 +45,10 @@ export const reserve = internalMutation({
     if (userState?.activeUntil && userState.activeUntil > now) throw new ConvexError({ code: "BUSY", retryAfterMs: userState.activeUntil - now });
     const projectCount = globalState?.day === day ? globalState.count : 0;
     const userCount = userState?.day === day ? userState.count : 0;
-    if (projectCount >= config.requestsPerDay || userCount >= 100) throw new ConvexError({ code: "RATE_LIMITED" });
+    if (projectCount + 2 > config.requestsPerDay || userCount >= 100) throw new ConvexError({ code: "RATE_LIMITED" });
     const limiter = createLimiter(config);
     for (const [name, options] of [
-      ["projectRequests", {}], ["userRequests", { key: ownerId }],
+      ["projectRequests", { count: 2 }], ["userRequests", { key: ownerId }],
       ["projectTokens", { count: 40_000 }],
     ] as const) {
       const status = await limiter.limit(ctx, name, options);
@@ -56,7 +56,7 @@ export const reserve = internalMutation({
       if (!status.ok) throw new ConvexError({ code: "RATE_LIMITED", retryAfterMs: status.retryAfter });
     }
     const id = await ctx.db.insert("aiRequests", { ownerId, requestId, model: config.model, status: "pending", expiresAt: now + AI_RETENTION_MS });
-    const project = { day, count: projectCount + 1 };
+    const project = { day, count: projectCount + 2 };
     if (globalState) await ctx.db.patch(globalState._id, project);
     else await ctx.db.insert("aiUsageState", { key: "project", ...project });
     const user = { day, count: userCount + 1, activeRequest: id, activeUntil: now + AI_LEASE_MS };

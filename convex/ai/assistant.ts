@@ -29,7 +29,9 @@ export function safeFailure(error: unknown): Failure {
     if (typeof code === "string" && Object.hasOwn(messages, code)) {
       const known = code as Failure["code"];
       const retry = "retryAfterMs" in error.data ? error.data.retryAfterMs : undefined;
-      return { ok: false, code: known, message: messages[known], ...(typeof retry === "number" && Number.isFinite(retry) ? { retryAfterMs: Math.max(0, retry) } : {}) };
+      const cooldown = typeof retry === "number" && Number.isFinite(retry);
+      const message = known === "RATE_LIMITED" ? cooldown ? "Please wait before sending another AI message." : "Your daily AI allowance has been reached. Try again after the daily reset." : messages[known];
+      return { ok: false, code: known, message, ...(cooldown ? { retryAfterMs: Math.max(0, retry) } : {}) };
     }
   }
   const candidate = error as { name?: string; statusCode?: number } | null;
@@ -41,7 +43,7 @@ export function safeFailure(error: unknown): Failure {
 
 /** TEMPO-009-F13 — Future text/paste/transcript UI uses one request path; Phase 1 smoke tests use synthetic content. */
 export const request = action({
-  args: { requestId: v.string(), text: v.string(), source: v.union(v.literal("typed"), v.literal("pasted"), v.literal("voice")) },
+  args: { requestId: v.string(), text: v.string(), source: v.union(v.literal("typed"), v.literal("pasted"), v.literal("voice")), timezone: v.optional(v.string()) },
   returns: resultValue,
   handler: async (ctx, args): Promise<Infer<typeof resultValue>> => {
     if (!await ctx.auth.getUserIdentity()) throw new ConvexError("Sign in to use Tempo AI.");
@@ -59,7 +61,7 @@ export const request = action({
     try {
       // Recheck the switch immediately before external work.
       if (!aiConfig().enabled) throw new ConvexError({ code: "DISABLED" });
-      const { response, inputTokens, outputTokens } = await generateFoundationReply(ctx, config.key, config.model, input.text);
+      const { response, inputTokens, outputTokens } = await generateFoundationReply(ctx, config.key, config.model, input.text, input);
       await ctx.runMutation(internal.ai.usage.finish, { id, status: "succeeded", inputTokens, outputTokens });
       return { ok: true, requestId: input.requestId, response };
     } catch (error) {
