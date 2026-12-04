@@ -61,6 +61,7 @@ function context(owner = "owner-a") {
     scheduler: { async runAfter(ms, ref, args) { scheduled.push({ at: now + ms, name: getFunctionName(ref), args }); return `job-${scheduled.length}`; } } };
   const invoke = async (ref, args) => {
     if (args.config && args.name) return rate.rateLimit._handler({ db }, args);
+    if (getFunctionName(ref) === "ai/proposals:recover") return globalThis.aiTestRecovery ?? { state: "missing" };
     const name = getFunctionName(ref).split(":")[1];
     return usage[name]._handler({ ...ctx, runMutation: invoke }, args);
   };
@@ -150,6 +151,11 @@ try {
   const first = input();
   assert.equal((await request(context(), first)).ok, true);
   assert.equal((await request(context(), first)).code, "DUPLICATE");
+  globalThis.aiTestRecovery = { state: "ready", response: { kind: "answer", message: "Recovered draft." } };
+  assert.equal((await request(context(), first)).response.message, "Recovered draft.");
+  globalThis.aiTestRecovery = { state: "pending" };
+  assert.equal((await request(context(), first)).code, "BUSY");
+  delete globalThis.aiTestRecovery;
   assert.equal(globalThis.aiTestProvider.calls, 1);
   assert.equal((await request(context("owner-b"))).code, "RATE_LIMITED");
   assert.equal(state("project").count, 2);
@@ -206,6 +212,7 @@ try {
   console.log("PASS: AI auth, strict contracts, no-write foundation, real limiter budgets/rollback, daily reset, duplicate/concurrent guards, leases, secret-safe errors and metadata expiry.");
 } finally {
   globalThis.Date = RealDate; delete globalThis.aiTestProvider;
+  delete globalThis.aiTestRecovery;
   delete globalThis.aiAdapterResponse; delete globalThis.aiAdapterOptions; delete globalThis.aiAdapterCall;
   for (const [k, v] of Object.entries(originalEnv)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 }

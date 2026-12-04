@@ -36,51 +36,53 @@ export function useTaskFormState({
   loadingMoreDomains,
   onLoadMoreDomains,
   editingTask,
+  initialValues, initialDomainLabel, initialStepKeys, initialEditScope, lockEditScope,
 }: Props & {
   saving: boolean;
   setSaving: (saving: boolean) => void;
   inFlightRef: React.RefObject<boolean>;
 }) {
-  const [editScope, setEditScope] = useState<"this" | "future">("this");
+  const draft = initialValues ?? editingTask;
+  const [editScope, setEditScope] = useState<"this" | "future">(initialEditScope ?? "this");
   const [allowOverlap, setAllowOverlap] = useState(
-    editingTask?.allowOverlap ?? false,
+    draft?.allowOverlap ?? false,
   );
   const [monthlyMissing, setMonthlyMissing] = useState(
-    editingTask?.recurrence?.monthlyMissing ?? "last_day",
+    draft?.recurrence?.monthlyMissing ?? "last_day",
   );
-  const [title, setTitle] = useState(editingTask?.title ?? "");
+  const [title, setTitle] = useState(draft?.title ?? "");
   const [description, setDescription] = useState(
-    editingTask?.description ?? "",
+    draft?.description ?? "",
   );
   const [domainId, setDomainId] = useState(
-    editingTask?.domainId ?? initialDomainId ?? "uncategorized",
+    draft?.domainId ?? initialDomainId ?? "uncategorized",
   );
   const [priority, setPriority] = useState<string>(
-    editingTask?.priority ?? "medium",
+    draft?.priority ?? "medium",
   );
   const [scheduleType, setScheduleType] = useState<"fixed" | "flexible">(
-    editingTask?.schedule.type ??
+    draft?.schedule.type ??
       (initialStartAt === undefined ? "flexible" : "fixed"),
   );
   const [timezone] = useState(
     () =>
-      editingTask?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+      draft?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
   );
   const [fixedDefaults] = useState(() =>
     taskTimeDefaults(Date.now(), timezone, initialDate, initialStartAt),
   );
   // Weekly selection derives its first weekday from the current schedule.
   const [repeatDays, setRepeatDays] = useState<number[]>(
-    editingTask?.recurrence?.weekdays ?? [],
+    draft?.recurrence?.weekdays ?? [],
   );
   const [startDate, setStartDate] = useState(() =>
-    editingTask?.schedule.type === "fixed"
-      ? localDateKey(new Date(editingTask.schedule.startAt), timezone)
+    draft?.schedule.type === "fixed"
+      ? localDateKey(new Date(draft.schedule.startAt), timezone)
       : localDateKey(new Date(fixedDefaults.startAt), timezone),
   );
   const [endDate, setEndDate] = useState(() =>
-    editingTask?.schedule.type === "fixed"
-      ? localDateKey(new Date(editingTask.schedule.endAt), timezone)
+    draft?.schedule.type === "fixed"
+      ? localDateKey(new Date(draft.schedule.endAt), timezone)
       : localDateKey(new Date(fixedDefaults.endAt), timezone),
   );
   /**
@@ -97,63 +99,62 @@ const timeOf = (at: number) =>
       hourCycle: "h23",
     }).format(at);
   const [startTime, setStartTime] = useState(() =>
-    editingTask?.schedule.type === "fixed"
-      ? timeOf(editingTask.schedule.startAt)
+    draft?.schedule.type === "fixed"
+      ? timeOf(draft.schedule.startAt)
       : timeOf(fixedDefaults.startAt),
   );
   const [endTime, setEndTime] = useState(() =>
-    editingTask?.schedule.type === "fixed"
-      ? timeOf(editingTask.schedule.endAt)
+    draft?.schedule.type === "fixed"
+      ? timeOf(draft.schedule.endAt)
       : timeOf(fixedDefaults.endAt),
   );
   const [dueDate, setDueDate] = useState(
-    editingTask?.schedule.type === "flexible"
-      ? (editingTask.schedule.dueDate ?? "")
+    draft?.schedule.type === "flexible"
+      ? (draft.schedule.dueDate ?? "")
       : (initialDate ?? ""),
   );
   const [duration, setDuration] = useState(
-    editingTask?.estimatedMinutes ? "custom" : "none",
+    draft?.estimatedMinutes ? "custom" : "none",
   );
   const [customHours, setCustomHours] = useState(
-    editingTask?.estimatedMinutes
-      ? String(Math.floor(editingTask.estimatedMinutes / 60))
+    draft?.estimatedMinutes
+      ? String(Math.floor(draft.estimatedMinutes / 60))
       : "",
   );
   const [customMinutes, setCustomMinutes] = useState(
-    editingTask?.estimatedMinutes
-      ? String(editingTask.estimatedMinutes % 60)
+    draft?.estimatedMinutes
+      ? String(draft.estimatedMinutes % 60)
       : "",
   );
   const [repeat, setRepeat] = useState<string>(
-    editingTask?.recurrence?.frequency ?? "none",
+    draft?.recurrence?.frequency ?? "none",
   );
   const [repeatInterval, setRepeatInterval] = useState(
-    String(editingTask?.recurrence?.interval ?? 1),
+    String(draft?.recurrence?.interval ?? 1),
   );
   const [repeatUnit, setRepeatUnit] = useState<string>(
-    editingTask?.recurrence?.unit ?? "day",
+    draft?.recurrence?.unit ?? "day",
   );
   const [repeatEnd, setRepeatEnd] = useState<string>(
-    editingTask?.recurrence?.end.type ?? "never",
+    draft?.recurrence?.end.type ?? "never",
   );
   const [repeatEndDate, setRepeatEndDate] = useState(
-    editingTask?.recurrence?.end.type === "date"
-      ? editingTask.recurrence.end.date
+    draft?.recurrence?.end.type === "date"
+      ? draft.recurrence.end.date
       : "",
   );
   const [repeatCount, setRepeatCount] = useState(
     String(
-      editingTask?.recurrence?.end.type === "count"
-        ? editingTask.recurrence.end.count
+      draft?.recurrence?.end.type === "count"
+        ? draft.recurrence.end.count
         : 10,
     ),
   );
-  const [steps, setSteps] = useState<Step[]>(
-    editingTask?.subtasks.map((step) => ({
-      key: step.id,
-      title: step.title,
-      dueDate: step.dueDate ?? "",
-    })) ?? [],
+  const [steps, setSteps] = useState<Step[]>(() =>
+    (draft?.subtasks ?? []).map((step, index) => ({
+      key: initialStepKeys?.[index] ?? editingTask?.subtasks[index]?.id ?? crypto.randomUUID(),
+      title: step.title, dueDate: step.dueDate ?? "",
+    })),
   );
   const [stepTitle, setStepTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -193,15 +194,15 @@ function timestamp(date: string, time: string, preferred?: number) {
   const selectedStartAt = timestamp(
     startDate,
     startTime,
-    editingTask?.schedule.type === "fixed"
-      ? editingTask.schedule.startAt
+    draft?.schedule.type === "fixed"
+      ? draft.schedule.startAt
       : (initialStartAt ?? fixedDefaults.startAt),
   );
   const selectedEndAt = timestamp(
     endDate,
     endTime,
-    editingTask?.schedule.type === "fixed"
-      ? editingTask.schedule.endAt
+    draft?.schedule.type === "fixed"
+      ? draft.schedule.endAt
       : fixedDefaults.endAt,
   );
   /**
@@ -346,6 +347,9 @@ function updateSteps(update: (previous: Step[]) => Step[]) {
     loadingMoreDomains,
     onLoadMoreDomains,
     editingTask,
+    lockEditScope,
+    initialDomainLabel,
+    multiDay: draft?.multiDay,
     editScope,
     setEditScope,
     allowOverlap,

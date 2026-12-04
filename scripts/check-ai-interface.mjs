@@ -127,7 +127,7 @@ try {
   assert.ok(!m.error.includes("private provider"));
   fixture.action = async () => ({ ok: false, code: "DUPLICATE", message: "Duplicate" });
   await m.retryLast(); m = render(); assert.equal(fixture.calls.at(-1).requestId, uncertainId); assert.equal(m.canRetry, false);
-  assert.ok(m.error.includes("cannot be recovered"));
+  assert.ok(m.error.includes("No completed draft"));
 
   const stopped = deferred(); fixture.action = () => stopped.promise;
   m.updateDraft("Stop this response"); m = render(); const stopPromise = m.submit(); m = render(); m.stopWaiting(); m = render();
@@ -174,6 +174,21 @@ try {
   assert.equal(m.messages.at(-1).proposal, undefined); assert.equal(m.messages.at(-1).discarded, true);
   assert.doesNotMatch(composeAiInstruction("new task", m.messages), /Client proposal/);
   assert.equal(fixture.calls.length, beforeClarify, "discard never calls task/backend actions");
+  m.markSaved(m.messages.at(-1).id, { taskId: "confirmed-owned-task", kind: "create" }); m = render();
+  assert.equal(m.messages.at(-1).proposal, undefined); assert.equal(m.messages.at(-1).saved.taskId, "confirmed-owned-task");
+  assert.match(m.messages.at(-1).text, /created successfully/);
+  assert.deepEqual(m.messages.at(-1).references, [{ taskId: "confirmed-owned-task", title: "Open task" }]);
+  assert.match(composeAiInstruction("new request", m.messages), /Previous draft saved/);
+  m.updateDraft("Recover after reconnect"); m = render();
+  fixture.action = async () => { throw new Error("Simulated interrupted connection"); };
+  await m.submit(); m = render();
+  const recoveryRequest = fixture.calls.at(-1).requestId;
+  const messagesBeforeRecovery = m.messages.length;
+  fixture.action = async () => ({ ok: true, response: { kind: "answer", message: "Recovered draft.", proposal } });
+  await m.submit(); m = render();
+  assert.equal(fixture.calls.at(-1).requestId, recoveryRequest, "Send/Enter on unchanged uncertain input reuses original request instead of spending quota again");
+  assert.equal(m.messages.length, messagesBeforeRecovery + 1, "recovery adds only assistant reply, not duplicate user bubble");
+  assert.deepEqual(m.messages.at(-1).proposal, proposal);
   const older = { id: "older", role: "assistant", text: "Older draft", proposal };
   const discarded = { id: "latest", role: "assistant", text: "Latest draft", discarded: true };
   assert.match(composeAiInstruction("Revise", [older, discarded]), /Previous draft discarded/);
@@ -208,7 +223,7 @@ try {
   assert.match(sheet, /model.workingPhrase/);
   assert.match(sheet, /AiProposalPreview/); assert.match(sheet, /onOpenTask\(reference.taskId\)/);
   const preview = await readFile("src/components/ai/ai-proposal-preview.tsx", "utf8");
-  assert.match(preview, /Draft - not saved/); assert.doesNotMatch(preview, /useMutation|useAction|onSave|onConfirm/);
+  assert.match(preview, /Draft - not saved/); assert.doesNotMatch(preview, /useMutation|useAction|api\.ai\.confirmations/);
   console.log("PASS: AI UI session isolation, double-send guards, bounded follow-up context, draft retention, quota/uncertain retries, local stop/timeout, late-response suppression, query gating and mobile placement.");
 } finally {
   reset(); Object.assign(globalThis, realTimers); Date.now = realNow;

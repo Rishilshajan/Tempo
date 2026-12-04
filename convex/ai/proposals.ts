@@ -1,4 +1,4 @@
-/** TEMPO-009 Phase 2 — Short-lived, owner-bound review proposals; there is deliberately no apply/confirm endpoint. */
+/** TEMPO-009 - Short-lived owner-bound proposals; Phase 5 confirmation separately reuses this fresh review boundary. */
 import { ConvexError, v, type Infer } from "convex/values";
 import { z } from "zod";
 import { RateLimiter, MINUTE, DAY } from "@convex-dev/rate-limiter";
@@ -8,9 +8,10 @@ import type { Doc } from "../_generated/dataModel";
 import { parseAiProposal } from "../../src/lib/validation/ai-proposal";
 import { createTaskSchema, editTaskSchema } from "../../src/lib/validation/task";
 import { clarify, fingerprint, proposalOwner, PROPOSAL_TTL_MS, resolveDomain, taskSnapshot } from "./proposalHelpers";
-import { proposalResult } from "./proposalContracts";
+import { proposalResult, proposalReview } from "./proposalContracts";
 import { taskFormValues, validateProposal, validationIssues } from "./proposalValidation";
 import { aiConfig } from "./config";
+import { responseValue } from "./contracts";
 
 const limits = new RateLimiter(components.rateLimiter, {
   proposalPrepares: { kind: "token bucket", rate: 10, capacity: 2, period: MINUTE },
@@ -18,8 +19,11 @@ const limits = new RateLimiter(components.rateLimiter, {
 });
 
 /** TEMPO-009-F29 — Both endpoints recheck ownership, expiry, task/subtask/series snapshots, domain and fresh date rules. */
-async function reviewProposal(ctx: MutationCtx, ownerId: string, row: Doc<"aiProposals">): Promise<Infer<typeof proposalResult>> {
+export async function reviewProposal(ctx: MutationCtx, ownerId: string, row: Doc<"aiProposals">, override?: {
+  values: Infer<typeof proposalReview>["values"]; stepKeys: string[];
+}): Promise<Infer<typeof proposalResult>> {
   if (row.ownerId !== ownerId) throw new ConvexError("This proposal is unavailable.");
+  if (row.appliedTaskId) return clarify("proposal", "This draft was already saved. Open the saved task instead.");
   if (row.expiresAt <= Date.now()) return clarify("proposal", "This proposal expired. Prepare it again before reviewing.");
   const domain = await resolveDomain(ctx, ownerId, row.values.domainId ? { by: "id", value: row.values.domainId } : undefined);
   if (domain && "kind" in domain) return domain;
@@ -35,15 +39,19 @@ async function reviewProposal(ctx: MutationCtx, ownerId: string, row: Doc<"aiPro
     const priorDomain = task.domainId ? await ctx.db.get(task.domainId) : null;
     originalDomainLabel = priorDomain?.ownerId === ownerId ? priorDomain.name : "Uncategorized";
   }
-  const schema = original ? editTaskSchema(original, row.stepKeys, row.expectedStepIds, row.editScope !== "future" && !!original.recurrence) : createTaskSchema;
-  const checked = schema.safeParse(row.values);
+  const values = override?.values ?? row.values;
+  const stepKeys = override?.stepKeys ?? row.stepKeys;
+  const selectedDomain = override ? await resolveDomain(ctx, ownerId, values.domainId ? { by: "id", value: values.domainId } : { by: "uncategorized" }) : domain;
+  if (selectedDomain && "kind" in selectedDomain) return selectedDomain;
+  const schema = original ? editTaskSchema(original, stepKeys, row.expectedStepIds, row.editScope !== "future" && !!original.recurrence) : createTaskSchema;
+  const checked = schema.strict().safeParse(values);
   if (!checked.success) return validationIssues(checked.error.issues);
   return { kind: "review", review: {
-    proposalId: row._id, kind: row.kind, values: { ...checked.data, domainId: row.values.domainId },
+    proposalId: row._id, kind: row.kind, values: { ...checked.data, domainId: values.domainId },
     ...(original ? { originalValues: original, originalDomainLabel } : {}),
     ...(row.taskId ? { taskId: row.taskId } : {}), ...(row.editScope ? { editScope: row.editScope } : {}),
-    stepKeys: row.stepKeys, expectedStepIds: row.expectedStepIds,
-    domainLabel: domain?.name ?? "Uncategorized", changedFields: row.changedFields, expiresAt: row.expiresAt,
+    stepKeys, expectedStepIds: row.expectedStepIds,
+    domainLabel: selectedDomain?.name ?? "Uncategorized", changedFields: row.changedFields, expiresAt: row.expiresAt,
     reviewRequired: true, executable: false,
   } };
 }
@@ -91,6 +99,28 @@ export const inspect = mutation({
     const row = await ctx.db.get(id);
     if (!row || row.ownerId !== ownerId) throw new ConvexError("This proposal is unavailable.");
     return reviewProposal(ctx, ownerId, row);
+  },
+});
+
+/** TEMPO-009-F85 - Explicit retry recovers an owned prepared draft after transport loss; never regenerates or applies it. */
+export const recover = mutation({
+  args: { requestId: v.string() },
+  returns: v.union(v.object({ state: v.literal("ready"), response: responseValue }),
+    v.object({ state: v.literal("pending") }), v.object({ state: v.literal("missing") })),
+  handler: async (ctx, { requestId }) => {
+    const ownerId = await proposalOwner(ctx);
+    if (!z.uuid().safeParse(requestId).success) throw new ConvexError("Use a valid request ID.");
+    const row = await ctx.db.query("aiProposals").withIndex("by_ownerId_and_requestId", q => q.eq("ownerId", ownerId).eq("requestId", requestId)).unique();
+    if (row) {
+      const proposal = await reviewProposal(ctx, ownerId, row);
+      return { state: "ready" as const, response: {
+        kind: proposal.kind === "review" ? "answer" as const : "clarification" as const,
+        message: proposal.kind === "review" ? "Recovered your draft. Nothing has been saved." : proposal.issues.map(issue => issue.message).join("\n").slice(0, 2000),
+        proposal,
+      } };
+    }
+    const request = await ctx.db.query("aiRequests").withIndex("by_ownerId_and_requestId", q => q.eq("ownerId", ownerId).eq("requestId", requestId)).unique();
+    return { state: request?.status === "pending" ? "pending" as const : "missing" as const };
   },
 });
 

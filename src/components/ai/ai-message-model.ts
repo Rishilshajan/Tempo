@@ -8,6 +8,7 @@ export type AiMessage = {
   id: string; role: "user" | "assistant"; text: string; clarification?: boolean;
   proposal?: AiProposalResult; references?: { taskId: Id<"tasks">; title: string }[];
   discarded?: boolean;
+  saved?: { taskId: Id<"tasks">; kind: "create" | "edit" };
 };
 
 /** TEMPO-009-F33 — Retains bounded clarification history/current draft as untrusted context, never truncating new input. */
@@ -16,8 +17,8 @@ export function composeAiInstruction(text: string, messages: AiMessage[]) {
   if (!messages.length) return current;
   const room = AI_INPUT_LIMIT - current.length - 450;
   if (room <= 0) return current;
-  const latest = messages.findLast(message => message.proposal || message.discarded);
-  const proposal = latest?.discarded ? "Previous draft discarded. Do not reuse earlier drafts." : latest?.proposal ? JSON.stringify(latest.proposal) : "";
+  const latest = messages.findLast(message => message.proposal || message.discarded || message.saved);
+  const proposal = latest?.saved ? `Previous draft saved: ${JSON.stringify(latest.saved)}. Fetch current task details before proposing another edit.` : latest?.discarded ? "Previous draft discarded. Do not reuse earlier drafts." : latest?.proposal ? JSON.stringify(latest.proposal) : "";
   const draft = proposal.length <= Math.min(4000, room) ? proposal : "Draft context omitted; ask the user to restate details rather than guessing.";
   const recent: { role: string; text: string }[] = [];
   let omitted = false;

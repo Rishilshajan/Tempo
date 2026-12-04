@@ -5,7 +5,10 @@
  */
 import { type DomainSummary } from "@/components/domains/domain-appearance";
 import { type CreateTaskValues } from "@/lib/validation/task";
-import type { TaskRecord } from "./task-list";
+import type { ReactNode } from "react";
+export type TaskFormBaseline = Omit<CreateTaskValues, "requestId" | "subtasks"> & {
+  subtasks: { id: string; title: string; dueDate?: string }[];
+};
 export type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -20,7 +23,17 @@ export type Props = {
     stepKeys?: string[],
     editScope?: "this" | "future",
   ) => Promise<unknown>;
-  editingTask?: TaskRecord;
+  editingTask?: TaskFormBaseline;
+  initialValues?: CreateTaskValues;
+  initialDomainLabel?: string;
+  initialStepKeys?: string[];
+  initialEditScope?: "this" | "future";
+  lockEditScope?: boolean;
+  reviewNotice?: ReactNode;
+  heading?: string;
+  descriptionText?: string;
+  submitLabel?: string;
+  requireExplicitSubmit?: boolean;
   hasMoreDomains?: boolean;
   loadingMoreDomains?: boolean;
   onLoadMoreDomains?: () => void;

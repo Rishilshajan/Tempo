@@ -24,4 +24,11 @@ export const aiProposalFields = {
   editScope: v.optional(v.union(v.literal("this"), v.literal("future"))),
   stepKeys: v.array(v.string()), expectedStepIds: v.array(v.string()),
   changedFields: v.array(v.string()), expiresAt: v.number(),
+  appliedTaskId: v.optional(v.id("tasks")), appliedAt: v.optional(v.number()),
+};
+/** TEMPO-009 Phase 5 - Minimal durable replay receipt; reviewed content is never copied here. */
+export const aiConfirmationFields = {
+  ownerId: v.string(), proposalId: v.id("aiProposals"), requestId: v.string(),
+  fingerprint: v.string(), kind: v.union(v.literal("create"), v.literal("edit")),
+  taskId: v.id("tasks"), createdAt: v.number(), expiresAt: v.number(),
 };

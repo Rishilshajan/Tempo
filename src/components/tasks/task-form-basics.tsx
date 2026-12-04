@@ -33,6 +33,7 @@ export function TaskFormBasics({
           <p className="text-xs font-medium">Apply changes to</p>
           <TaskSelect
             label="Edit recurring task"
+            disabled={model.lockEditScope}
             value={editScope}
             onChange={(value) => setEditScope(value as "this" | "future")}
             options={[
@@ -40,6 +41,7 @@ export function TaskFormBasics({
               { value: "future", label: "This and future occurrences" },
             ]}
           />
+          {model.lockEditScope && <p className="text-xs text-muted-foreground">This is the reviewed scope. Prepare another AI draft to change which occurrences are affected.</p>}
           <p className="text-xs text-muted-foreground">
             Completed sessions stay unchanged. Future open sessions are replaced
             only when you choose the second option.
@@ -139,6 +141,8 @@ export function TaskFormBasics({
           disabled={!domains}
           options={[
             { value: "uncategorized", label: "Uncategorized" },
+            ...(model.initialDomainLabel && domainId !== "uncategorized" && !domains?.some(domain => domain._id === domainId)
+              ? [{ value: domainId, label: model.initialDomainLabel }] : []),
             ...(domains ?? []).map((domain) => ({
               value: domain._id,
               label: <DomainLabel {...domain} />,

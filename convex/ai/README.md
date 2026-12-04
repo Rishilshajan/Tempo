@@ -1,6 +1,6 @@
-# TEMPO-009 — Workspace assistant (Phases 1–4)
+# TEMPO-009 — Workspace assistant (Phases 1–5)
 
-The assistant supports typed/pasted instructions, bounded owner-only workspace lookup, and validated task proposals. The chat UI presents drafts for inspection, not saving. Task writes, microphone capture, spoken replies, persisted conversation history and briefings remain future work. Future writes must use existing forms, validation and explicit confirmation.
+The assistant supports typed/pasted instructions, bounded owner-only workspace lookup, and validated task proposals. The chat UI presents complete drafts with Create task / Apply changes buttons that explicitly save the displayed values in one click. Edit draft optionally opens the shared form. Both paths use the same authoritative confirmation mutation. Microphone capture, spoken replies, persisted conversation history and briefings remain future work.
 
 ## Ownership and flow
 
@@ -152,3 +152,15 @@ Quota accounting reserves two project provider-start slots and two project daily
 Chat retains only bounded session-local history. Clarification choices/request changes prefill input; never auto-submit or authorize writes. Review labels drafts not saved, shows before/after, edit scope and expiry, and offers discard. Earlier draft controls cannot revise a newer draft; discarded drafts do not resurrect earlier context. Large omitted context requires clarification rather than guessing.
 
 Offline tests: check-ai-foundation, check-ai-proposals, check-ai-interface, check-ai-preview, check-ai-workspace-review and check-ai-workspace-lookup. Semantic scope/grounding still depends partly on model behavior; server ownership and absence of task-write APIs are hard boundaries. Production activation is separate.
+
+## Phase 5: explicit reviewed saving
+
+Draft-card Review actions read an owner-only receipt and inspect a fresh proposal. Inspection is not approval. The shared form initializes proposed values, preserves original validation baseline/subtask identities, locks the reviewed recurrence scope and permits user field edits. Its final Create task / Apply changes button calls confirmations.confirm with confirmed:true, actual submitted values, step keys and a stable retry UUID. Enter in an AI-review input cannot implicitly save; keyboard activation of the final button remains valid. Chat and pasted approval text never call confirmation.
+
+confirmations.ts authenticates, checks final fields, ownership, original task/subtask/series/domain snapshots, expiry and fixed scope; it reuses tasks.create/taskDetails.updateTask via nested transactional mutation calls. Task save, proposal applied marker and aiConfirmations receipt are one transaction. Receipts are owner/proposal/request-bound and retain final-input fingerprints for7days. Same payload replay returns the original task even after task changes or proposal expiry/deletion; a changed payload conflicts. A proposal can apply only once. status supports lost-response recovery without reapplying. Existing generation quotas/Gemini availability do not gate saving a valid owned reviewed draft.
+
+The UI preserves failed form edits, rejects stale reviews and suppresses late account/session callbacks. Confirmed receipt replaces the draft card with success and Open task. Saved/discarded context blocks resurrection of earlier drafts. No confirmation capability is exposed to model tools. All writes still require authenticated server ownership and existing task validation.
+
+Tests: check-ai-confirmations (normal real-handler cases), independent check-ai-confirm-review (adversarial/rollback/idempotency/recurrence), check-ai-review-ui (actual controller/form prefills/final-button behavior). These supplement existing Phase1-4 suites. Physical browser/mobile verification and production activation are separate acceptance steps.
+
+Single-click refinement: review the visible draft card, then Create task / Apply changes saves those exact values directly. Edit draft is an optional path to modify fields first. Both share server validation, snapshot checks, receipt recovery and stable retry identifiers; no extra approval dialog or mandatory second form click is added. Generation and chat messages still cannot invoke confirmation.

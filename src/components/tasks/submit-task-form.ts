@@ -127,6 +127,7 @@ export async function submitTaskForm(
       )
     : createTaskSchema;
   const parsed = schema.safeParse({
+    ...(model.multiDay !== undefined ? { multiDay: model.multiDay } : {}),
     allowOverlap,
     title,
     description,

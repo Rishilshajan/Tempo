@@ -63,12 +63,12 @@ export function CreateTaskSheet(props: Props) {
         <SheetHeader className="relative shrink-0 border-b border-border px-5 py-5 pr-14">
           <SheetTitle className="flex items-center gap-2 text-lg font-semibold">
             <ListPlus className="size-5 text-primary" aria-hidden="true" />
-            {props.editingTask ? "Edit Task" : "Create New Task"}
+            {props.heading ?? (props.editingTask ? "Edit Task" : "Create New Task")}
           </SheetTitle>
           <SheetDescription className="mt-1 text-xs leading-5">
-            {props.editingTask
+            {props.descriptionText ?? (props.editingTask
               ? "Update the task’s details, schedule, and subtasks."
-              : "Capture the task, then choose how and when to work on it."}
+              : "Capture the task, then choose how and when to work on it.")}
           </SheetDescription>
           <Button
             variant="ghost"

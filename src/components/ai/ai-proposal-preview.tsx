@@ -6,8 +6,8 @@ import type { AiProposalResult } from "./ai-message-model";
 type Review = Extract<AiProposalResult, { kind: "review" }>["review"];
 type Values = Review["values"];
 
-/** TEMPO-009-F71 — Preview formats server-validated values with the proposal timezone, not device timezone. */
-function previewFields(values: Values, domainLabel: string) {
+/** TEMPO-009-F71 - Preview and final review format validated values in their timezone, never device timezone. */
+export function previewFields(values: Values, domainLabel: string) {
   const date = (timestamp: number) => new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium", timeStyle: "short", timeZone: values.timezone,
   }).format(timestamp);
@@ -34,8 +34,9 @@ function previewFields(values: Values, domainLabel: string) {
 }
 
 /** TEMPO-009-F70 — Chat owns discard/clarify; this stateless component presents proposal and validation issues. */
-export function AiProposalPreview({ proposal, discarded, active, onDiscard, onClarify }: {
+export function AiProposalPreview({ proposal, discarded, active, onDiscard, onClarify, onReview, onSave, saving, reviewing, canReview = true }: {
   proposal: AiProposalResult; discarded?: boolean; active: boolean; onDiscard: () => void; onClarify: (text: string) => void;
+  onReview: () => void; onSave: () => void; saving?: boolean; reviewing?: boolean; canReview?: boolean;
 }) {
   if (discarded) return <p className="mt-3 text-xs text-muted-foreground">Draft dismissed. No task was saved.</p>;
   if (proposal.kind === "clarification") return <div className="mt-3 space-y-2 rounded-xl border border-border p-3">
@@ -55,8 +56,10 @@ export function AiProposalPreview({ proposal, discarded, active, onDiscard, onCl
       <dt className="text-muted-foreground">{label}</dt><dd className="min-w-0 whitespace-pre-wrap">{review.changedFields.includes(key) && before.length > 0 && <><span className="text-muted-foreground">{before.find(([field]) => field === key)?.[2]} → </span></>}{value}</dd>
     </div>)}</dl>
     {review.kind === "edit" && <p className="text-xs text-muted-foreground">Changed fields: {review.changedFields.join(", ") || "None"}. Other values are preserved.</p>}
-    <p className="text-xs leading-5 text-muted-foreground">Review only. Saving is not available yet. Expires {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: review.values.timezone }).format(review.expiresAt)} ({review.values.timezone}).</p>
+    <p className="text-xs leading-5 text-muted-foreground">Check these details, then choose {review.kind === "edit" ? "Apply changes" : "Create task"} to save immediately. Use Edit draft to adjust them. Expires {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: review.values.timezone }).format(review.expiresAt)} ({review.values.timezone}).</p>
     {!active && <p className="text-xs text-muted-foreground">Earlier draft. Continue with the latest draft below.</p>}
-    <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2"><Button type="button" disabled={!active} onClick={() => onClarify(`Please revise this ${review.kind === "edit" ? "edit" : "task"} draft: `)}>Request changes</Button><Button type="button" variant="outline" onClick={onDiscard}>Discard draft</Button></div>
+    <Button type="button" className="w-full" disabled={!active || reviewing || !canReview} onClick={onSave}>{saving ? "Saving…" : reviewing ? "Opening draft…" : review.kind === "edit" ? "Apply changes" : "Create task"}</Button>
+    <Button type="button" className="w-full" variant="outline" disabled={!active || reviewing || !canReview} onClick={onReview}>Edit draft</Button>
+    <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2"><Button type="button" variant="outline" disabled={!active || reviewing} onClick={() => onClarify(`Please revise this ${review.kind === "edit" ? "edit" : "task"} draft: `)}>Request changes</Button><Button type="button" variant="outline" disabled={reviewing} onClick={onDiscard}>Discard draft</Button></div>
   </section>;
 }

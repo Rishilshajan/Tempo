@@ -2,7 +2,7 @@
 "use node";
 import { ConvexError, v, type Infer } from "convex/values";
 import { action } from "../_generated/server";
-import { internal } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { parseAiRequest } from "../../src/lib/validation/ai";
 import { aiConfig } from "./config";
 import { resultValue } from "./contracts";
@@ -57,7 +57,17 @@ export const request = action({
     }
     let id: Id<"aiRequests">;
     try { id = await ctx.runMutation(internal.ai.usage.reserve, { requestId: input.requestId }); }
-    catch (error) { return safeFailure(error); }
+    catch (error) {
+      const failure = safeFailure(error);
+      if (failure.code === "DUPLICATE") {
+        try {
+          const recovered = await ctx.runMutation(api.ai.proposals.recover, { requestId: input.requestId });
+          if (recovered.state === "ready") return { ok: true, requestId: input.requestId, response: recovered.response };
+          if (recovered.state === "pending") return { ok: false, code: "BUSY", message: "Your original request is still running. Retry shortly to check for its draft.", retryAfterMs: 5000 };
+        } catch { /* Keep the safe duplicate result if recovery itself is unavailable. */ }
+      }
+      return failure;
+    }
     try {
       // Recheck the switch immediately before external work.
       if (!aiConfig().enabled) throw new ConvexError({ code: "DISABLED" });

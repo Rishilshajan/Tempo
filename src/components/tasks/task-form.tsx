@@ -39,6 +39,9 @@ export function TaskForm(input: Parameters<typeof useTaskFormState>[0]) {
   return (
     <form
       onSubmit={(event) => submitTaskForm(event, model)}
+      onKeyDown={event => {
+        if (input.requireExplicitSubmit && event.key === "Enter" && (event.target as HTMLElement).tagName === "INPUT") event.preventDefault();
+      }}
       noValidate
       onChangeCapture={() => {
         setErrors({});
@@ -51,6 +54,7 @@ export function TaskForm(input: Parameters<typeof useTaskFormState>[0]) {
         disabled={saving}
         className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5"
       >
+        {input.reviewNotice}
         <TaskFormBasics model={model} />
         <TaskFormSchedule model={model} />
         <TaskFormSubtasks model={model} />
@@ -91,7 +95,7 @@ export function TaskForm(input: Parameters<typeof useTaskFormState>[0]) {
           ) : (
             <Check aria-hidden="true" />
           )}
-          {saving ? "Saving…" : editingTask ? "Save changes" : "Create Task"}
+          {saving ? "Saving…" : input.submitLabel ?? (editingTask ? "Save changes" : "Create Task")}
         </Button>
       </footer>
     </form>

@@ -9,7 +9,7 @@ import { AI_WORKING_PHRASES } from "../ai-working-phrases";
 import type { AiAvailability } from "./use-ai-availability";
 
 type Retry = { request: AiRequest; userText: string; mode: "same" | "new" };
-const uncertain = "The response could not be confirmed. Retry checks the same request ID to avoid another AI generation. Your tasks have not changed.";
+const uncertain = "The response could not be confirmed after a connection interruption or timeout. Your instructions are kept here. Retry checks the same request ID and recovers a completed draft without generating it again. Your tasks have not changed.";
 
 /** TEMPO-009-F36 — Sheet session owns draft/messages/actions; status child alone subscribes to availability. */
 export function useAiAssistant(userId: string | null | undefined, inputId: string, open: boolean) {
@@ -54,7 +54,7 @@ export function useAiAssistant(userId: string | null | undefined, inputId: strin
 
 
   const cooldown = Math.max(0, Math.ceil((retryUntil - clock) / 1000));
-  const activeProposalId = messages.findLast(message => message.proposal || message.discarded)?.id;
+  const activeProposalId = messages.findLast(message => message.proposal || message.discarded || message.saved)?.id;
   const ready = Boolean(userId && isAuthenticated && isWebSocketConnected && availability?.enabled && availability.subject === userId);
   const connectionMessage = !userId || (!isAuthenticated && !isLoading) ? "Sign in to use Tempo AI." :
     !isWebSocketConnected ? "You’re offline. Your message is kept here until you reconnect." :
@@ -109,7 +109,7 @@ export function useAiAssistant(userId: string | null | undefined, inputId: strin
       const result = await requestAction(request);
       if (!mounted.current || generation.current !== token) return;
       if (!result.ok) {
-        const message = result.code === "DUPLICATE" ? "This request was already submitted. Its answer cannot be recovered here. You can send a new message if needed." :
+        const message = result.code === "DUPLICATE" ? "No completed draft is available for this request. You can send a new message if needed." :
           result.code === "RATE_LIMITED" && result.retryAfterMs ? "Please wait before sending another message. Your input is kept here; use Send or Retry when the countdown ends." : result.message;
         setError(message); setAnnouncement("");
         setRetry(result.code === "DUPLICATE" ? null : { request, userText, mode: result.retryAfterMs ? "same" : "new" });
@@ -139,6 +139,10 @@ export function useAiAssistant(userId: string | null | undefined, inputId: strin
     event?.preventDefault();
     if (active.current || !ready || Date.now() < retryUntil) return;
     const text = draftRef.current;
+    if (retry?.mode === "same" && retry.userText === text) {
+      await dispatch(retry.request, text, false);
+      return;
+    }
     const parsed = aiRequestSchema.safeParse({ requestId: crypto.randomUUID(), text: composeAiInstruction(text, messages), source, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
     if (!text.trim() || text.length > AI_INPUT_LIMIT || !parsed.success) { setError("Enter a message of 1-8,000 characters."); return; }
     await dispatch(parsed.data, text, true);
@@ -158,6 +162,15 @@ export function useAiAssistant(userId: string | null | undefined, inputId: strin
     updateDraft(text); setSource("typed");
     document.getElementById(inputId)?.focus();
   }
+  /** TEMPO-009-F83 - Confirmed server receipt replaces draft actions with success and an existing task-details link. */
+  function markSaved(messageId: string, result: { taskId: import("../../../../convex/_generated/dataModel").Id<"tasks">; kind: "create" | "edit" }) {
+    const text = result.kind === "create" ? "Task created successfully." : "Task changes saved successfully.";
+    setMessages(previous => previous.map(message => message.id === messageId ? {
+      ...message, text, proposal: undefined, discarded: false, saved: result,
+      references: [{ taskId: result.taskId, title: "Open task" }],
+    } : message));
+    setAnnouncement(text);
+  }
   /** TEMPO-009-F45 — Stop waiting hides late output but keeps the in-flight lock until completion/timeout. */
   function stopWaiting() {
     if (!active.current) return;
@@ -175,5 +188,5 @@ export function useAiAssistant(userId: string | null | undefined, inputId: strin
   return { availability, setAvailability, availabilityFailed, queryEpoch, reconnect, isAuthenticated,
     inputId, draft, updateDraft, markPasted, workingPhrase, messages, resultRef, busy, waiting, ready, connectionMessage,
     error, announcement, cooldown, submit, retryLast, canRetry: !!retry && retry.userText === draft && !busy && ready && cooldown === 0,
-    activeProposalId, discardProposal, clarifyDraft, stopWaiting, onKeyDown, canSend: ready && !busy && cooldown === 0 && !!draft.trim() && draft.length <= AI_INPUT_LIMIT };
+    markSaved, activeProposalId, discardProposal, clarifyDraft, stopWaiting, onKeyDown, canSend: ready && !busy && cooldown === 0 && !!draft.trim() && draft.length <= AI_INPUT_LIMIT };
 }

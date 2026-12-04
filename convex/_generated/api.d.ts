@@ -10,6 +10,7 @@
 
 import type * as ai_assistant from "../ai/assistant.js";
 import type * as ai_config from "../ai/config.js";
+import type * as ai_confirmations from "../ai/confirmations.js";
 import type * as ai_contracts from "../ai/contracts.js";
 import type * as ai_proposalContracts from "../ai/proposalContracts.js";
 import type * as ai_proposalHelpers from "../ai/proposalHelpers.js";
@@ -50,6 +51,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   "ai/assistant": typeof ai_assistant;
   "ai/config": typeof ai_config;
+  "ai/confirmations": typeof ai_confirmations;
   "ai/contracts": typeof ai_contracts;
   "ai/proposalContracts": typeof ai_proposalContracts;
   "ai/proposalHelpers": typeof ai_proposalHelpers;

@@ -10,13 +10,13 @@ new Function("require", "module", "exports", bundled.outputFiles[0].text)(create
 const { AiProposalPreview } = module.exports;
 const values = { title: "Prepare proposal", description: "Draft outline", priority: "high", timezone: "Asia/Kolkata", schedule: { type: "flexible", dueDate: "2026-12-05" }, subtasks: [{ title: "Research", dueDate: "2026-12-05" }], estimatedMinutes: 60, requestId: "fixture" };
 const review = { proposalId: "proposal-owned", kind: "edit", values, originalValues: { ...values, priority: "low" }, domainLabel: "Product", originalDomainLabel: "Product", changedFields: ["priority"], stepKeys: [], expectedStepIds: [], expiresAt: 1796466600000, reviewRequired: true, executable: false, editScope: "future" };
-const props = { active: true, onDiscard() { throw new Error("Rendering cannot execute discard"); }, onClarify() { throw new Error("Rendering cannot submit clarification"); } };
+const props = { active: true, onSave() { throw new Error("Rendering cannot save a draft"); }, onReview() { throw new Error("Rendering cannot open review"); }, onDiscard() { throw new Error("Rendering cannot execute discard"); }, onClarify() { throw new Error("Rendering cannot submit clarification"); } };
 const html = renderToStaticMarkup(React.createElement(AiProposalPreview, { ...props, proposal: { kind: "review", review } }));
 assert.match(html, /Draft - not saved/); assert.match(html, /This and future occurrences/);
 assert.match(html, /Low.*→.*High/s); assert.match(html, /Research/); assert.match(html, /Asia\/Kolkata/);
-assert.match(html, /Discard draft/); assert.match(html, /Request changes/); assert.doesNotMatch(html, />Save|>Confirm/);
+assert.match(html, /Discard draft/); assert.match(html, /Request changes/); assert.match(html, />Apply changes</); assert.match(html, />Edit draft</);
 const inactive = renderToStaticMarkup(React.createElement(AiProposalPreview, { ...props, active: false, proposal: { kind: "review", review } }));
 assert.match(inactive, /Earlier draft/); assert.match(inactive, /disabled/);
 const clarification = renderToStaticMarkup(React.createElement(AiProposalPreview, { ...props, proposal: { kind: "clarification", issues: [{ path: "domain", message: "Which domain?" }], choices: [{ type: "domain", id: "owned", label: "<script>private</script>" }] } }));
 assert.match(clarification, /Which domain/); assert.doesNotMatch(clarification, /<script>/); assert.match(clarification, /&lt;script&gt;/);
-console.log("PASS: real draft preview renders before/after, timezone, recurrence scope, expiry, escaped text and no save action.");
+console.log("PASS: real draft preview renders before/after, timezone, recurrence scope, expiry, escaped text and explicit save/edit controls.");

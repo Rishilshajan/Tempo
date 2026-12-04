@@ -148,7 +148,7 @@ try {
   assert.equal(helpers.fingerprint({ b: 1, a: 2 }), helpers.fingerprint({ a: 2, b: 1 }));
   assert.notEqual(helpers.fingerprint({ title: "Before" }), helpers.fingerprint({ title: "After" }));
   assert.ok(!("confirm" in handlers) && !("apply" in handlers));
-  console.log("PASS: AI proposal strict schemas, user-isolated task/domain matches, clarification, preservation, subtask IDs, retry conflicts, stale task/subtask/domain/series, fresh dates, expiry and no apply endpoint.");
+  console.log("PASS: AI proposal strict schemas, user-isolated task/domain matches, clarification, preservation, subtask IDs, retry conflicts, stale task/subtask/domain/series, fresh dates, expiry and proposal preparation never applies task changes.");
 } finally {
   globalThis.Date = PriorDate; db.normalizeId = originalNormalize;
   if (originalEnv.key === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = originalEnv.key;
