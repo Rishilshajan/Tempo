@@ -6,6 +6,7 @@ const checks = [
   "check-typescript-any",
   "check-ai-foundation",
   "check-ai-proposals",
+  "check-ai-interface",
   "check-ui-structure",
   "check-deployment-target",
   "check-clerk-config", "check-domain-validation", "check-domain-settings", "check-settings",

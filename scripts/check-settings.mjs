@@ -90,6 +90,10 @@ button.closest = query => query === "a, button" ? button : { getAttribute: () =>
 let blocked = false;
 listeners.get("click")({ target: button, preventDefault: () => { blocked = true; }, stopImmediatePropagation() {} });
 assert.equal(blocked, true, "declined navigation keeps the draft open");
+button.getAttribute = name => name === "data-workspace-overlay" ? "ai" : null;
+let aiBlocked = false;
+listeners.get("click")({ target: button, preventDefault: () => { aiBlocked = true; }, stopImmediatePropagation() {} });
+assert.equal(aiBlocked, false, "opening AI preserves Settings rather than navigating away from its draft");
 reset(); form = render(useReminderPreferences, onDraft); form = render(useReminderPreferences, onDraft);
 assert.equal(form.preferences.inApp, false, "draft survives section unmount/remount");
 await form.submit();

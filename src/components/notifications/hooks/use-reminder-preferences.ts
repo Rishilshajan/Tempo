@@ -48,6 +48,8 @@ export function useReminderPreferences(onInAppDraftChange: (value: boolean | und
     const navigate = (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target.closest("a, button") : null;
       if (!target || target.getAttribute("aria-current") === "page" || target.getAttribute("aria-pressed") === "true") return;
+      // AI opens a modal over Settings; it does not navigate away or discard the draft.
+      if (target.getAttribute("data-workspace-overlay") === "ai") return;
       const navigation = target.closest('[aria-label="Workspace navigation"], [aria-label="Mobile workspace navigation"], [aria-label="Settings sections"]');
       if (target.tagName !== "A" && !navigation) return;
       // Opening the domain chooser does not leave Settings.

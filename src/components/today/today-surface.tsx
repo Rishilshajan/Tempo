@@ -4,6 +4,8 @@
  */
 "use client";
 import { TempoLogo } from "@/components/brand/tempo-logo";
+import { TempoAiIcon } from "@/components/brand/tempo-ai-icon";
+import { AiAssistantSheet } from "@/components/ai/ai-assistant-sheet";
 import { CreateDomainSheet } from "@/components/domains/create-domain-sheet";
 import { DeleteDomainDialog } from "@/components/domains/delete-domain-dialog";
 import { DomainSettings } from "@/components/domains/domain-settings";
@@ -41,6 +43,7 @@ import { WorkspaceSearch } from "./workspace-search";
 export function TodaySurface(input: Parameters<typeof useTodaySurface>[0]) {
   const mobile = useSyncExternalStore(subscribeViewport, mobileSnapshot, () => false);
   const model = useTodaySurface(input);
+  const { aiOpen, setAiOpen, openAi } = model;
   const { todayContent, notificationsEnabled, todayLabel, taskView, selectedDomainId, onViewChange, onSelectDomain, tasks, hasAnyTasks, hasMoreTasks, onCreateTask, onSetTaskCompleted, onSetTaskProgress, domains, canCreateDomain, onCreateDomain, onUpdateDomain, onDeleteDomain, onReorderDomains, hasMoreDomains, onLoadMoreDomains, loadingMoreDomains, domainsOpen, setDomainsOpen, inAppDraft, setInAppDraft, settingsSection, setSettingsSection, domainSheetOpen, setDomainSheetOpen, editingDomain, deletingDomain, setDeletingDomain, taskSheetOpen, setTaskSheetOpen, taskPrefill, setTaskPrefill, setDashboardDate, detailId, setDetailId, selectedDomain, openCreateTask, openCreateDomain, editDomain, selectDomain, domainNavigation } = model;
   const domainMenu = <>
                 <Button
@@ -145,6 +148,9 @@ export function TodaySurface(input: Parameters<typeof useTodaySurface>[0]) {
             onDomain={selectDomain}
           />
           <div className="flex shrink-0 items-center gap-4 sm:gap-5 lg:gap-5">
+            <Button variant="outline" className="hidden min-h-10 gap-2 lg:inline-flex" data-workspace-overlay="ai" aria-haspopup="dialog" aria-expanded={aiOpen} onClick={openAi}>
+              <TempoAiIcon className="size-4" aria-hidden="true" />Tempo AI
+            </Button>
             <Button
               className="hidden min-h-10 gap-2 lg:inline-flex"
               onClick={openCreateTask}
@@ -281,9 +287,13 @@ export function TodaySurface(input: Parameters<typeof useTodaySurface>[0]) {
 
       <nav
         aria-label="Mobile workspace navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {mobileNavigation.map(({ label, icon: Icon, current }) => {
+          if (label === "AI") return <Button key={label} variant="ghost" data-workspace-overlay="ai" aria-label="Open Tempo AI" aria-haspopup="dialog" aria-expanded={aiOpen}
+            onClick={openAi} className={`min-h-14 w-full flex-col gap-1 rounded-none px-1 text-xs ${aiOpen ? "text-primary" : "text-muted-foreground"}`}>
+            <Icon className="size-[18px]" aria-hidden="true" />AI
+          </Button>;
           const view = current
             ? "today"
             : label === "Settings"
@@ -298,7 +308,7 @@ export function TodaySurface(input: Parameters<typeof useTodaySurface>[0]) {
             </Popover>
           );
           const active =
-            !domainsOpen && taskView === view;
+            !domainsOpen && !aiOpen && taskView === view;
           return (
             <button
               key={label}
@@ -317,6 +327,7 @@ export function TodaySurface(input: Parameters<typeof useTodaySurface>[0]) {
           );
         })}
       </nav>
+      <AiAssistantSheet open={aiOpen} onOpenChange={setAiOpen} />
       <CreateTaskSheet
         open={taskSheetOpen}
         onOpenChange={setTaskSheetOpen}

@@ -57,7 +57,7 @@ const db = {
 // matching the atomic boundary guaranteed by Convex, not testing OCC itself.
 let queue = Promise.resolve();
 function context(owner = "owner-a") {
-  const ctx = { db, auth: { async getUserIdentity() { return owner ? { tokenIdentifier: owner } : null; } },
+  const ctx = { db, auth: { async getUserIdentity() { return owner ? { tokenIdentifier: owner, subject: owner } : null; } },
     scheduler: { async runAfter(ms, ref, args) { scheduled.push({ at: now + ms, name: getFunctionName(ref), args }); return `job-${scheduled.length}`; } } };
   const invoke = async (ref, args) => {
     if (args.config && args.name) return rate.rateLimit._handler({ db }, args);
@@ -140,6 +140,7 @@ try {
   assert.equal(globalThis.aiTestProvider.calls, 0);
   const availability = await status.availability._handler(context(), {});
   assert.equal(availability.taskToolsEnabled, false); assert.equal(availability.reviewRequired, true);
+  assert.equal(availability.subject, "owner-a", "client can match backend authentication to its current account");
   assert.ok(!JSON.stringify(availability).includes("synthetic-test-secret"));
 
   const first = input();

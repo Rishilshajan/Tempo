@@ -59,3 +59,8 @@ for (const file of ["notifications/notification-settings.tsx", "notifications/pu
   assert.match(source, /components\/ui\/button/, `${file} must reuse the global Button`);
 }
 console.log(`PASS: ${files.length} frontend source files are below 500 lines; Today, My Tasks, Task Details and Settings preserve their data/action owners.`);
+// TEMPO-009: rendering never imports the provider SDK or issues raw data/actions.
+const aiPresentation = await readFile("src/components/ai/ai-assistant-sheet.tsx", "utf8");
+assert.match(aiPresentation, /TEMPO-009/);
+assert.doesNotMatch(aiPresentation, /\b(?:useState|useEffect|useRef|useQuery|useAction|useMutation)\s*\(/);
+assert.doesNotMatch(aiPresentation, /@ai-sdk|@convex-dev\/agent|dangerouslySetInnerHTML/);

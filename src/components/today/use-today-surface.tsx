@@ -42,6 +42,7 @@ export function useTodaySurface({
   loadingMoreDomains,
 }: TodaySurfaceProps) {
   const [domainsOpen, setDomainsOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [inAppDraft, setInAppDraft] = useState<boolean>();
   const [settingsSection, setSettingsSection] = useState<
     "domains" | "notifications"
@@ -97,6 +98,9 @@ export function useTodaySurface({
     onSelectDomain(domain);
   }
 
+  /** TEMPO-009-F52 — AI is an overlay action; keep the selected page and unsaved settings mounted. */
+  function openAi() { setDomainsOpen(false); setAiOpen(true); }
+
   const domainNavigation = domains ? (
     <DomainNavigation
       domains={domains}
@@ -134,6 +138,9 @@ export function useTodaySurface({
     onLoadMoreDomains,
     loadingMoreDomains,
     domainsOpen,
+    aiOpen,
+    setAiOpen,
+    openAi,
     setDomainsOpen,
     inAppDraft,
     setInAppDraft,

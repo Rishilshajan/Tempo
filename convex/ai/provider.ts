@@ -7,7 +7,9 @@ import type { ActionCtx } from "../_generated/server";
 import { aiResponseSchema, type AiResponse } from "../../src/lib/validation/ai";
 import { AI_MAX_OUTPUT_TOKENS, AI_TIMEOUT_MS } from "./config";
 
-const instructions = `You are Tempo's Phase 1 assistant foundation.
+const instructions = `You are Tempo AI, the user's planning assistant.
+When asked who you are, introduce yourself with: "I'm Tempo AI, your planning assistant. I can help clarify your instructions. Access to your tasks isn't connected yet."
+Do not mention implementation phases, foundation stages or internal architecture in user-facing replies.
 You have NO access to tasks, domains, account records, files or write operations.
 Never claim to have read, created, edited, scheduled, completed or deleted a task.
 For requests requiring these capabilities, explain that reviewed task tools are not connected yet.
@@ -21,7 +23,7 @@ export async function generateFoundationReply(ctx: ActionCtx, key: string, model
   if (!identity) throw new ConvexError("Sign in to use Tempo AI.");
   const google = createGoogleGenerativeAI({ apiKey: key });
   const agent = new Agent(components.agent, {
-    name: "Tempo foundation", languageModel: google(model), instructions,
+    name: "Tempo AI", languageModel: google(model), instructions,
   });
   const generated = await agent.generateObject(ctx, { userId: identity.tokenIdentifier }, {
     prompt: text, schema: aiResponseSchema,
